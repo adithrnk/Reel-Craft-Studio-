@@ -1,15 +1,20 @@
-# ReelCraft Studio — v2 (Auto-Director Agent UI)
+# ReelCraft v2 Studio (Flat-Root Build)
 
-Upgraded v2 frontend built for **GitHub Pages**, iPad, and iPhone.
+Zero subfolders. Unzip and upload all files straight into your GitHub repository root for instant GitHub Pages deployment.
 
-## What Is New in v2
-- **Auto-Director Agent Mode (Default On):** Hides technical engine complexity behind an expandable Advanced drawer; the agent auto-selects avatar motion, lip-sync engine, pacing, captions, and BGM.
-- **9 Inbuilt Studio Voices (English, Malayalam & Hindi):** Built-in voice cards with language filters and instant voice preview buttons (mapped to `edge-tts` neural voices on the backend).
-- **3–4 Second Instant Voice Cloning:** Optimized upload + iPhone/iPad microphone recorder with live 3-second readiness indicator so a 3–4s clip can speak your entire script.
-- **All Aspect Ratios (`9:16`, `16:9`, `1:1`, `4:5`):** Live framing stage, ratio-matched AI avatar generation, and full export dimensions passed to the backend.
+## Files Included (All Flat at Root)
+- `index.html` — Main studio workspace shell
+- `styles.css` — Dark studio UI/UX stylesheet (Desktop, iPad, iPhone responsive)
+- `config.js` — Aspect ratios, avatars, voices, lip-sync engines & templates
+- `app.js` — Interactive studio logic, voice preview, mic recorder, custom avatar upload, timeline playback & backend dispatcher
+- `logo.svg` — Minimal geometric ReelCraft v2 wordmark
+- `favicon.svg` — Minimal geometric browser icon
 
 ## Deploy to GitHub Pages
-1. Unzip `reelcraft-studio-v2.zip` in the iPad **Files** app.
-2. Upload all files and folders (`css/`, `js/`, `assets/`, plus root files) into your Public GitHub repository.
-3. Enable **Settings → Pages → Branch: `main` → Save**.
-4. Next step: deploy the Hugging Face Docker Backend (`app.py` + `Dockerfile`) and paste its URL into the Settings modal.
+1. Unzip `reelcraft-v2-root.zip`.
+2. Open your GitHub repository -> **Add file** -> **Upload files**.
+3. Select all files inside and click **Commit changes** (no folders needed).
+4. Go to **Settings** -> **Pages** -> Branch: `main` (`/root`) -> **Save**.
+
+## Connecting a Python / GPU Backend
+Click **Backend** in the top bar and paste your FastAPI / Colab Cloudflare Tunnel / RunPod URL. ReelCraft sends the full structured render JSON payload to `/api/v2/render` and checks `/health`.

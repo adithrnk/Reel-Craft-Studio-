@@ -1,233 +1,198 @@
-export const STORAGE_KEYS = {
-  SETTINGS: 'reelcraft_settings_v2',
-  VOICE_PROFILES: 'reelcraft_voice_profiles_v2',
-  HISTORY: 'reelcraft_history_v2'
+/* ReelCraft v2 Studio — Flat Root Configuration */
+window.REELCRAFT_CONFIG = {
+  appName: "ReelCraft Studio",
+  version: "2.0.0",
+  storageKey: "reelcraft_v2_state",
+  defaultBackend: {
+    baseUrl: "",
+    apiKey: "",
+    renderEndpoint: "/api/v2/render",
+    voiceCloneEndpoint: "/api/v2/voice-clone",
+    healthEndpoint: "/health"
+  },
+  ratios: {
+    "16:9": {
+      id: "16:9",
+      label: "16:9 Landscape",
+      short: "16:9",
+      platform: "YouTube / Cinema",
+      width: 1920,
+      height: 1080,
+      cssRatio: "16 / 9"
+    },
+    "9:16": {
+      id: "9:16",
+      label: "9:16 Vertical",
+      short: "9:16",
+      platform: "Reels / Shorts",
+      width: 1080,
+      height: 1920,
+      cssRatio: "9 / 16"
+    },
+    "1:1": {
+      id: "1:1",
+      label: "1:1 Square",
+      short: "1:1",
+      platform: "Feed / LinkedIn",
+      width: 1080,
+      height: 1080,
+      cssRatio: "1 / 1"
+    },
+    "4:5": {
+      id: "4:5",
+      label: "4:5 Portrait",
+      short: "4:5",
+      platform: "Instagram Feed",
+      width: 1080,
+      height: 1350,
+      cssRatio: "4 / 5"
+    }
+  },
+  engines: [
+    { id: "infinitetalk", name: "InfiniteTalk HD", badge: "Best Motion", desc: "Full head, torso & natural hand gesture sync" },
+    { id: "latentsync", name: "LatentSync 1.6", badge: "Sharp Lips", desc: "Frame-accurate phoneme alignment for close-ups" },
+    { id: "liveportrait", name: "LivePortrait v2", badge: "Expressive", desc: "Micro-expressions, natural blinking & gaze control" },
+    { id: "heygen-api", name: "HeyGen API Bridge", badge: "Cloud", desc: "Route jobs via external HeyGen / custom API key" }
+  ],
+  voiceEngines: [
+    { id: "f5-tts", name: "F5-TTS Zero-Shot", sampleMin: "10–15s clean audio" },
+    { id: "fish-speech", name: "Fish Speech 1.5", sampleMin: "15–30s natural tone" },
+    { id: "xtts-v2", name: "Coqui XTTS-v2", sampleMin: "15–60s multilingual" }
+  ],
+  voices: [
+    { id: "v_arjun", name: "Arjun — Storyteller", lang: "en-IN", tone: "Warm, grounded", rate: 0.96, pitch: 0.95 },
+    { id: "v_maya", name: "Maya — Editorial", lang: "en-US", tone: "Crisp, studio", rate: 1.0, pitch: 1.04 },
+    { id: "v_dev", name: "Dev — Malayalam Deep", lang: "ml-IN", tone: "Calm, narrative", rate: 0.94, pitch: 0.92 },
+    { id: "v_clara", name: "Clara — Documentary", lang: "en-GB", tone: "Measured, cinematic", rate: 0.95, pitch: 1.0 },
+    { id: "v_custom", name: "Cloned Voice Profile", lang: "en-US", tone: "User reference sample", rate: 1.0, pitch: 1.0 }
+  ],
+  avatars: [
+    {
+      id: "av_studio_01",
+      name: "Kieran — Dark Desk",
+      role: "Creator / Tech Host",
+      framing: "Medium Shot",
+      palette: ["#1E293B", "#0F172A", "#6366F1"],
+      skinTone: "#D8A482",
+      shirt: "#1E2433"
+    },
+    {
+      id: "av_studio_02",
+      name: "Elena — Warm Keylight",
+      role: "Documentary / Explainer",
+      framing: "Close-Up",
+      palette: ["#27202E", "#12101A", "#A855F7"],
+      skinTone: "#E4B89B",
+      shirt: "#2B2D42"
+    },
+    {
+      id: "av_studio_03",
+      name: "Rohan — Minimal Slate",
+      role: "Story Mode / Podcast",
+      framing: "Medium Close",
+      palette: ["#15222E", "#0B1219", "#10B981"],
+      skinTone: "#B9805C",
+      shirt: "#161B26"
+    },
+    {
+      id: "av_studio_04",
+      name: "Nadia — Daylight Loft",
+      role: "Brand Strategist",
+      framing: "Medium Shot",
+      palette: ["#24262E", "#13151B", "#38BDF8"],
+      skinTone: "#C99372",
+      shirt: "#272A36"
+    }
+  ],
+  templates: [
+    {
+      id: "tpl_story_169",
+      title: "16:9 Talking-Head Story",
+      ratio: "16:9",
+      duration: "01:35",
+      desc: "Natural pacing, warm keylight framing, and subtitle timing built for 1–2 min YouTube essays.",
+      scenes: [
+        {
+          id: "sc_1",
+          title: "Cold Open Hook",
+          duration: 18,
+          script: "[natural] Most people think cinema begins with a camera. [pause 0.5s] It doesn't. It begins in the exact second a silence holds too long."
+        },
+        {
+          id: "sc_2",
+          title: "Core Narrative",
+          duration: 42,
+          script: "[warm] When you frame a story around rhythm instead of noise, every cut earns its place. [emphasis] Keep the skin tones real, keep the lighting motivated, and let the delivery breathe."
+        },
+        {
+          id: "sc_3",
+          title: "Closing Resolution",
+          duration: 35,
+          script: "[calm] That is the difference between a generated clip and a scene someone actually remembers. [pause 0.5s] Let's break down the exact workflow."
+        }
+      ]
+    },
+    {
+      id: "tpl_reel_916",
+      title: "9:16 High-Retention Reel",
+      ratio: "9:16",
+      duration: "00:52",
+      desc: "Vertical safe-zone layout calibrated for Instagram Reels & YouTube Shorts UI chrome.",
+      scenes: [
+        {
+          id: "sc_1",
+          title: "3-Second Pattern Interrupt",
+          duration: 12,
+          script: "[emphasis] Stop exporting flat talking-head clips that look like 2023 templates. [pause 0.3s]"
+        },
+        {
+          id: "sc_2",
+          title: "Visual Proof",
+          duration: 24,
+          script: "[natural] Lock your facial lighting, trim lip-sync offset to zero milliseconds, and frame inside the vertical safe zone."
+        },
+        {
+          id: "sc_3",
+          title: "Payoff",
+          duration: 16,
+          script: "[warm] Same script. Twice the watch time. Zero wasted motion."
+        }
+      ]
+    },
+    {
+      id: "tpl_brand_11",
+      title: "1:1 Product & Brand Brief",
+      ratio: "1:1",
+      duration: "01:10",
+      desc: "Clean square studio format for LinkedIn launches, pitch explainers, and creator updates.",
+      scenes: [
+        {
+          id: "sc_1",
+          title: "Problem Statement",
+          duration: 22,
+          script: "[natural] Creative teams lose hours rebuilding assets across four aspect ratios every single week."
+        },
+        {
+          id: "sc_2",
+          title: "Studio Demo",
+          duration: 30,
+          script: "[warm] With a unified voice clone and precision lip-sync pipeline, one master script adapts cleanly across every feed."
+        },
+        {
+          id: "sc_3",
+          title: "Call to Action",
+          duration: 18,
+          script: "[emphasis] Connect your rendering endpoint and ship studio-ready cuts directly from the browser."
+        }
+      ]
+    }
+  ],
+  emotionTags: [
+    "[natural]",
+    "[warm]",
+    "[emphasis]",
+    "[pause 0.5s]",
+    "[whisper]",
+    "[calm]"
+  ]
 };
-
-export const DEFAULT_SETTINGS = {
-  backendUrl: '',
-  hfToken: '',
-  firebaseConfig: '',
-  simulationMode: true
-};
-
-export const ASPECT_RATIOS = [
-  {
-    id: '9:16',
-    label: 'Reels / Shorts',
-    resolution: '1080×1920',
-    width: 1080,
-    height: 1920,
-    genWidth: 768,
-    genHeight: 1344,
-    cssClass: 'ratio-9-16',
-    iconW: 14,
-    iconH: 24,
-    showReelHud: true
-  },
-  {
-    id: '16:9',
-    label: 'YouTube / Wide',
-    resolution: '1920×1080',
-    width: 1920,
-    height: 1080,
-    genWidth: 1280,
-    genHeight: 720,
-    cssClass: 'ratio-16-9',
-    iconW: 24,
-    iconH: 14,
-    showReelHud: false
-  },
-  {
-    id: '1:1',
-    label: 'Square Post',
-    resolution: '1080×1080',
-    width: 1080,
-    height: 1080,
-    genWidth: 1024,
-    genHeight: 1024,
-    cssClass: 'ratio-1-1',
-    iconW: 18,
-    iconH: 18,
-    showReelHud: false
-  },
-  {
-    id: '4:5',
-    label: 'IG Feed Portrait',
-    resolution: '1080×1350',
-    width: 1080,
-    height: 1350,
-    genWidth: 896,
-    genHeight: 1120,
-    cssClass: 'ratio-4-5',
-    iconW: 16,
-    iconH: 20,
-    showReelHud: false
-  }
-];
-
-export const INBUILT_VOICES = [
-  {
-    id: 'en-GB-RyanNeural',
-    name: 'Ryan',
-    lang: 'en',
-    langBadge: 'EN-UK',
-    vibe: 'Deep cinematic narrator',
-    sampleText: 'Every frame tells a story when the pacing hits just right.'
-  },
-  {
-    id: 'en-US-AndrewMultilingualNeural',
-    name: 'Andrew',
-    lang: 'en',
-    langBadge: 'EN-US',
-    vibe: 'Warm storytelling host',
-    sampleText: 'Here is how you turn a single script into a synced studio video.'
-  },
-  {
-    id: 'en-US-AriaNeural',
-    name: 'Aria',
-    lang: 'en',
-    langBadge: 'EN-US',
-    vibe: 'Crisp modern creator',
-    sampleText: 'Stop scrolling for a second because this workflow changes everything.'
-  },
-  {
-    id: 'en-IN-PrabhatNeural',
-    name: 'Prabhat',
-    lang: 'en',
-    langBadge: 'EN-IN',
-    vibe: 'Clear Indian English male',
-    sampleText: 'Let us break this down into three practical steps you can use today.'
-  },
-  {
-    id: 'en-IN-NeerjaNeural',
-    name: 'Neerja',
-    lang: 'en',
-    langBadge: 'EN-IN',
-    vibe: 'Expressive Indian English',
-    sampleText: 'Your avatar, your script, and seamless lip sync in any aspect ratio.'
-  },
-  {
-    id: 'ml-IN-MidhunNeural',
-    name: 'Midhun',
-    lang: 'ml',
-    langBadge: 'ML',
-    vibe: 'Natural Malayalam male',
-    sampleText: 'നമസ്കാരം, നിങ്ങളുടെ സ്ക്രിപ്റ്റ് ഇനി മിനിറ്റുകൾക്കുള്ളിൽ റീൽസ് വീഡിയോ ആക്കി മാറ്റാം.'
-  },
-  {
-    id: 'ml-IN-SobhanaNeural',
-    name: 'Sobhana',
-    lang: 'ml',
-    langBadge: 'ML',
-    vibe: 'Warm Malayalam female',
-    sampleText: 'കൃത്യമായ ലിപ്-സിങ്കും വ്യക്തമായ ശബ്ദവും ചേർന്ന പുതിയ എഐ സ്റ്റുഡിയോ.'
-  },
-  {
-    id: 'hi-IN-MadhurNeural',
-    name: 'Madhur',
-    lang: 'hi',
-    langBadge: 'HI',
-    vibe: 'Confident Hindi male',
-    sampleText: 'अब आपकी स्क्रिप्ट और अवतार के साथ प्रोफेशनल रील्स बनाना बेहद आसान है।'
-  },
-  {
-    id: 'hi-IN-SwaraNeural',
-    name: 'Swara',
-    lang: 'hi',
-    langBadge: 'HI',
-    vibe: 'Engaging Hindi female',
-    sampleText: 'सिर्फ एक स्क्रिप्ट डालिए और हर रेशियो में वीडियो तैयार पाइए।'
-  }
-];
-
-export const GENRES = [
-  {
-    id: 'storytelling',
-    name: 'Storytelling',
-    summary: 'Warm natural pacing & clean highlight captions',
-    captionStyle: 'style-story',
-    sampleWords: ['EVERY', 'STORY', 'MATTERS'],
-    direction: {
-      voice_speed: 0.98,
-      exaggeration: 0.55,
-      pause_ms: 350,
-      bgm_mood: 'warm_ambient',
-      zoom_interval_sec: 6
-    },
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`
-  },
-  {
-    id: 'thriller',
-    name: 'Dark / Suspense',
-    summary: 'Deliberate pauses, intense tone & bold red accents',
-    captionStyle: 'style-thriller',
-    sampleWords: ['WAIT', 'FOR THE', 'TWIST'],
-    direction: {
-      voice_speed: 0.90,
-      exaggeration: 0.45,
-      pause_ms: 520,
-      bgm_mood: 'dark_tension',
-      zoom_interval_sec: 4
-    },
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`
-  },
-  {
-    id: 'comedy',
-    name: 'Sharp Comedy',
-    summary: 'Snappy timing, punchy pop captions & upbeat pace',
-    captionStyle: 'style-comedy',
-    sampleWords: ['NO WAY', 'THAT', 'WORKED'],
-    direction: {
-      voice_speed: 1.08,
-      exaggeration: 0.72,
-      pause_ms: 210,
-      bgm_mood: 'quirky_groove',
-      zoom_interval_sec: 3.5
-    },
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
-  },
-  {
-    id: 'explainer',
-    name: 'Tech / Explainer',
-    summary: 'Crisp high-retention delivery & structured emphasis',
-    captionStyle: 'style-explainer',
-    sampleWords: ['HERE IS', 'THE', 'SECRET'],
-    direction: {
-      voice_speed: 1.04,
-      exaggeration: 0.50,
-      pause_ms: 260,
-      bgm_mood: 'modern_pulse',
-      zoom_interval_sec: 5
-    },
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>`
-  },
-  {
-    id: 'motivation',
-    name: 'Cinematic',
-    summary: 'Deep dramatic pauses & minimalist editorial captions',
-    captionStyle: 'style-motivation',
-    sampleWords: ['BUILD', 'IN', 'SILENCE'],
-    direction: {
-      voice_speed: 0.93,
-      exaggeration: 0.62,
-      pause_ms: 480,
-      bgm_mood: 'cinematic_piano',
-      zoom_interval_sec: 7
-    },
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>`
-  }
-];
-
-export function loadSettings() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
-  } catch {
-    return { ...DEFAULT_SETTINGS };
-  }
-}
-
-export function saveSettings(next) {
-  localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next));
-}

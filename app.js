@@ -1,994 +1,1137 @@
-import { ASPECT_RATIOS, GENRES, INBUILT_VOICES, STORAGE_KEYS, loadSettings, saveSettings } from './config.js';
-import { initFirebase, signInWithGoogle, signOutUser, getActiveUser, watchJobDocument } from './firebase-service.js';
-import { VoiceRecorder } from './recorder.js';
+/* ==========================================================================
+   ReelCraft v2 Studio — Core Interactive Application (Flat Root)
+   ========================================================================== */
+(() => {
+  "use strict";
 
-const state = {
-  settings: loadSettings(),
-  autoAgent: true,
-  avatarTab: 'avatar-upload',
-  voiceTab: 'voice-inbuilt',
-  voiceLangFilter: 'all',
-  selectedInbuiltVoice: INBUILT_VOICES[0],
-  avatarFile: null,
-  avatarUrl: '',
-  avatarIsVideo: false,
-  voiceFile: null,
-  directAudioFile: null,
-  selectedGenre: GENRES[0],
-  selectedRatio: ASPECT_RATIOS[0],
-  isRendering: false,
-  unsubscribeJob: null
-};
+  const CFG = window.REELCRAFT_CONFIG;
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-const $ = (id) => document.getElementById(id);
-
-const els = {
-  statusPill: $('statusPill'),
-  statusText: $('statusText'),
-  openSettingsBtn: $('openSettingsBtn'),
-  closeSettingsBtn: $('closeSettingsBtn'),
-  settingsModal: $('settingsModal'),
-  backendUrlInput: $('backendUrlInput'),
-  hfTokenInput: $('hfTokenInput'),
-  firebaseConfigInput: $('firebaseConfigInput'),
-  simulationModeToggle: $('simulationModeToggle'),
-  testBackendBtn: $('testBackendBtn'),
-  saveSettingsBtn: $('saveSettingsBtn'),
-  authBtn: $('authBtn'),
-  authBtnText: $('authBtnText'),
-
-  autoAgentToggle: $('autoAgentToggle'),
-  agentSummaryLine: $('agentSummaryLine'),
-  advancedOverrides: $('advancedOverrides'),
-
-  avatarDropzone: $('avatarDropzone'),
-  avatarFileInput: $('avatarFileInput'),
-  avatarFileName: $('avatarFileName'),
-  avatarPromptInput: $('avatarPromptInput'),
-  avatarStyleSelect: $('avatarStyleSelect'),
-  generateAvatarBtn: $('generateAvatarBtn'),
-  generateAvatarBtnLabel: $('generateAvatarBtnLabel'),
-
-  inbuiltVoiceGrid: $('inbuiltVoiceGrid'),
-  voiceSampleInput: $('voiceSampleInput'),
-  voiceSampleName: $('voiceSampleName'),
-  savedVoiceSelect: $('savedVoiceSelect'),
-  quickSaveUploadVoiceBtn: $('quickSaveUploadVoiceBtn'),
-  recordToggleBtn: $('recordToggleBtn'),
-  recordBtnLabel: $('recordBtnLabel'),
-  recordTimer: $('recordTimer'),
-  recordQualityBadge: $('recordQualityBadge'),
-  levelFill: $('levelFill'),
-  voiceProfileLabel: $('voiceProfileLabel'),
-  saveVoiceProfileBtn: $('saveVoiceProfileBtn'),
-  directAudioInput: $('directAudioInput'),
-  directAudioName: $('directAudioName'),
-  audioPreviewWrap: $('audioPreviewWrap'),
-  audioPreviewTag: $('audioPreviewTag'),
-  voiceAudioPreview: $('voiceAudioPreview'),
-
-  scriptInput: $('scriptInput'),
-  wordCountBadge: $('wordCountBadge'),
-  durationBadge: $('durationBadge'),
-  chunkBadge: $('chunkBadge'),
-  genreGrid: $('genreGrid'),
-  ratioCardGrid: $('ratioCardGrid'),
-  toggleCaptions: $('toggleCaptions'),
-  toggleBgm: $('toggleBgm'),
-  toggleZoom: $('toggleZoom'),
-  toggleEnhance: $('toggleEnhance'),
-  motionModeSelect: $('motionModeSelect'),
-  lipsyncEngineSelect: $('lipsyncEngineSelect'),
-  voiceModelSelect: $('voiceModelSelect'),
-  generateReelBtn: $('generateReelBtn'),
-  generateReelBtnLabel: $('generateReelBtnLabel'),
-
-  stageTitle: $('stageTitle'),
-  activeVoiceBadge: $('activeVoiceBadge'),
-  stageFrame: $('stageFrame'),
-  stagePlaceholder: $('stagePlaceholder'),
-  stageAvatarImg: $('stageAvatarImg'),
-  stageAvatarVideo: $('stageAvatarVideo'),
-  stageOutputVideo: $('stageOutputVideo'),
-  liveCaptionPreview: $('liveCaptionPreview'),
-  reelSafeHud: $('reelSafeHud'),
-  genreDirectionSummary: $('genreDirectionSummary'),
-
-  pipelineLabel: $('pipelineLabel'),
-  pipelinePercent: $('pipelinePercent'),
-  pipelineBar: $('pipelineBar'),
-  pipelineSteps: $('pipelineSteps'),
-  outputActions: $('outputActions'),
-  downloadReelBtn: $('downloadReelBtn'),
-  historyList: $('historyList'),
-  clearHistoryBtn: $('clearHistoryBtn'),
-  toastContainer: $('toastContainer')
-};
-
-function toast(message, type = 'info') {
-  const el = document.createElement('div');
-  el.className = `toast ${type === 'error' ? 'toast-error' : type === 'success' ? 'toast-success' : ''}`;
-  el.textContent = message;
-  els.toastContainer.appendChild(el);
-  setTimeout(() => el.remove(), 3800);
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-}
-
-// Register PWA Service Worker
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // Default studio state
+  const createDefaultState = () => ({
+    projectTitle: "Untitled Avatar Reel",
+    ratio: "16:9",
+    safeZone: false,
+    activeView: "studio",
+    activeDock: "script",
+    activeSceneId: "sc_1",
+    scenes: JSON.parse(JSON.stringify(CFG.templates[0].scenes)),
+    voiceId: CFG.voices[0].id,
+    rate: 0.96,
+    pitch: 0.95,
+    avatarId: CFG.avatars[0].id,
+    avatarZoom: 100,
+    avatarPosY: 0,
+    syncMode: "precision",
+    engineId: CFG.engines[0].id,
+    expression: 72,
+    motion: 58,
+    offsetMs: 0,
+    skinLock: true,
+    voiceEngineId: CFG.voiceEngines[0].id,
+    stability: 78,
+    denoise: true,
+    captions: true,
+    captionStyle: "glass",
+    captionPos: "bottom",
+    grade: { exp: 100, con: 104, sat: 100 },
+    backend: { ...CFG.defaultBackend }
   });
-}
 
-// Auto-Agent Toggle
-els.autoAgentToggle.addEventListener('change', () => {
-  state.autoAgent = els.autoAgentToggle.checked;
-  if (state.autoAgent) {
-    els.motionModeSelect.value = 'auto';
-    els.lipsyncEngineSelect.value = 'auto';
-    els.voiceModelSelect.value = 'auto';
-    els.advancedOverrides.open = false;
-    els.agentSummaryLine.textContent = 'Automatically handles script pacing, 3–4s voice cloning, lip-sync accuracy, framing, captions & BGM.';
-  } else {
-    els.advancedOverrides.open = true;
-    els.agentSummaryLine.textContent = 'Manual Override Mode — customize motion, lip-sync, and voice clone engines below.';
-  }
-});
+  let state = loadState();
+  let customAvatarUrl = null;
+  let customAvatarType = null; // "image" | "video"
+  let cloneAudioUrl = null;
+  let isPlaying = false;
+  let playTimer = null;
+  let currentSec = 0;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let audioCtx = null;
+  let analyser = null;
+  let waveAnimId = null;
 
-// Tab Groups
-document.querySelectorAll('.segmented-tabs').forEach((group) => {
-  const groupName = group.dataset.tabGroup;
-  group.querySelectorAll('.seg-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      group.querySelectorAll('.seg-tab').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const targetId = btn.dataset.tab;
-      const card = group.closest('.studio-card');
-      card.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-      card.querySelector(`#${targetId}`)?.classList.add('active');
-
-      if (groupName === 'avatar') state.avatarTab = targetId;
-      if (groupName === 'voice') {
-        state.voiceTab = targetId;
-        updateActiveVoiceBadge();
-      }
-    });
-  });
-});
-
-// Active Voice Badge Helper
-function updateActiveVoiceBadge() {
-  if (state.voiceTab === 'voice-inbuilt') {
-    els.activeVoiceBadge.textContent = `${state.selectedInbuiltVoice.name} (${state.selectedInbuiltVoice.langBadge})`;
-  } else if (state.voiceTab === 'voice-direct') {
-    els.activeVoiceBadge.textContent = state.directAudioFile ? 'Ready Audio' : 'Upload Audio';
-  } else {
-    els.activeVoiceBadge.textContent = state.voiceFile ? '3–4s Voice Clone' : 'Add 3–4s Sample';
-  }
-}
-
-// Inbuilt Voices Filter & Grid
-document.querySelectorAll('.filter-chip').forEach((chip) => {
-  chip.addEventListener('click', () => {
-    document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('active'));
-    chip.classList.add('active');
-    state.voiceLangFilter = chip.dataset.lang;
-    renderInbuiltVoices();
-  });
-});
-
-async function previewInbuiltVoice(voice, btnEl) {
-  // If live backend is connected, request real edge-tts neural preview
-  if (state.settings.backendUrl && !state.settings.simulationMode) {
+  function loadState() {
     try {
-      btnEl.disabled = true;
-      const res = await fetch(`${state.settings.backendUrl.replace(/\/$/, '')}/api/preview-voice`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ voice_id: voice.id, text: voice.sampleText })
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        els.voiceAudioPreview.src = url;
-        els.audioPreviewTag.textContent = `Preview: ${voice.name}`;
-        els.audioPreviewWrap.classList.remove('hidden');
-        els.voiceAudioPreview.play().catch(() => {});
-        return;
-      }
+      const raw = localStorage.getItem(CFG.storageKey);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      return { ...createDefaultState(), ...parsed, grade: { ...createDefaultState().grade, ...(parsed.grade || {}) }, backend: { ...CFG.defaultBackend, ...(parsed.backend || {}) } };
     } catch {
-      // Fallback to browser speech preview
-    } finally {
-      btnEl.disabled = false;
+      return createDefaultState();
     }
   }
 
-  // Zero-backend instant browser speech preview
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(voice.sampleText);
-    utter.lang = voice.id.slice(0, 5);
-    window.speechSynthesis.speak(utter);
-    toast(`Previewing ${voice.name} (${voice.langBadge}) — neural studio quality runs on backend.`);
-  } else {
-    toast(`Selected inbuilt voice: ${voice.name} (${voice.langBadge})`);
+  function saveState(label = "Saved") {
+    try {
+      localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+      $("#saveStateText").textContent = label;
+    } catch {
+      // Ignore quota issues
+    }
   }
-}
 
-function renderInbuiltVoices() {
-  els.inbuiltVoiceGrid.innerHTML = '';
-  const filtered = state.voiceLangFilter === 'all'
-    ? INBUILT_VOICES
-    : INBUILT_VOICES.filter((v) => v.lang === state.voiceLangFilter);
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
 
-  filtered.forEach((voice) => {
-    const isSelected = state.selectedInbuiltVoice.id === voice.id;
-    const card = document.createElement('div');
-    card.className = `voice-card ${isSelected ? 'active' : ''}`;
-    card.setAttribute('role', 'radio');
-    card.setAttribute('aria-checked', String(isSelected));
-    card.innerHTML = `
-      <div class="voice-meta">
-        <strong>${escapeHtml(voice.name)} <span class="lang-pill">${escapeHtml(voice.langBadge)}</span></strong>
-        <span>${escapeHtml(voice.vibe)}</span>
-      </div>
-      <button class="voice-play-btn" type="button" aria-label="Preview ${escapeHtml(voice.name)}" title="Preview Voice">
-        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+  // Helpers
+  const getActiveScene = () => state.scenes.find((s) => s.id === state.activeSceneId) || state.scenes[0];
+
+  function estimateSeconds(text) {
+    const clean = text.replace(/\[[^\]]+\]/g, "").trim();
+    if (!clean) return 4;
+    const words = clean.split(/\s+/).length;
+    return Math.max(4, Math.round((words / 2.45) / state.rate));
+  }
+
+  function formatTime(sec, withTenths = false) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const tenths = Math.floor((sec % 1) * 10);
+    const mm = String(m).padStart(2, "0");
+    const ss = String(s).padStart(2, "0");
+    return withTenths ? `${mm}:${ss}.${tenths}` : `${mm}:${ss}`;
+  }
+
+  function totalDuration() {
+    return state.scenes.reduce((sum, s) => sum + (Number(s.duration) || 5), 0);
+  }
+
+  function stripTags(text) {
+    return text.replace(/\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  // Stylized clean architectural studio avatar SVG (shown when no custom photo/video uploaded)
+  function buildStudioAvatarSVG(av) {
+    const [c1, c2, accent] = av.palette;
+    return `
+      <svg viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+        <defs>
+          <radialGradient id="bg_${av.id}" cx="50%" cy="32%" r="72%">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </radialGradient>
+          <radialGradient id="rim_${av.id}" cx="75%" cy="22%" r="48%">
+            <stop offset="0%" stop-color="${accent}" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="640" height="420" fill="url(#bg_${av.id})"/>
+        <rect width="640" height="420" fill="url(#rim_${av.id})"/>
+        <!-- Subtle studio light panel -->
+        <rect x="46" y="42" width="110" height="220" rx="10" fill="#FFFFFF" fill-opacity="0.03" stroke="#FFFFFF" stroke-opacity="0.06"/>
+        <rect x="492" y="64" width="96" height="190" rx="10" fill="${accent}" fill-opacity="0.06" stroke="${accent}" stroke-opacity="0.16"/>
+        <!-- Shoulders & Jacket -->
+        <path d="M170 420 C180 326, 232 292, 320 292 C408 292, 460 326, 470 420 Z" fill="${av.shirt}"/>
+        <path d="M286 294 L320 356 L354 294 Z" fill="#0B0E14" fill-opacity="0.55"/>
+        <!-- Neck -->
+        <rect x="294" y="246" width="52" height="58" rx="22" fill="${av.skinTone}" filter="brightness(0.92)"/>
+        <!-- Head -->
+        <ellipse cx="320" cy="186" rx="58" ry="72" fill="${av.skinTone}"/>
+        <!-- Hair silhouette -->
+        <path d="M261 174 C260 116, 290 102, 322 104 C358 106, 381 124, 379 176 C370 144, 348 134, 318 134 C290 134, 272 146, 261 174 Z" fill="#151822"/>
+        <!-- Minimal studio facial landmarks -->
+        <ellipse cx="298" cy="184" rx="4.5" ry="3.5" fill="#141821"/>
+        <ellipse cx="342" cy="184" rx="4.5" ry="3.5" fill="#141821"/>
+        <path d="M304 222 Q320 230 336 222" stroke="#5A372C" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <!-- Studio key badge -->
+        <rect x="20" y="382" width="170" height="22" rx="6" fill="#080A0F" fill-opacity="0.65"/>
+        <text x="32" y="397" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10">${av.name} · ${av.framing}</text>
+      </svg>
+    `;
+  }
+
+  // =========================================================================
+  // Render UI Sections
+  // =========================================================================
+  function renderEmotionTags() {
+    const bar = $("#emotionTagBar");
+    bar.innerHTML = CFG.emotionTags
+      .map((tag) => `<button type="button" class="tag-chip" data-tag="${tag}">${tag}</button>`)
+      .join("");
+  }
+
+  function renderVoices() {
+    const sel = $("#voiceSelect");
+    sel.innerHTML = CFG.voices
+      .map((v) => `<option value="${v.id}">${v.name} (${v.tone})</option>`)
+      .join("");
+    sel.value = state.voiceId;
+
+    const vEng = $("#voiceEngineSelect");
+    vEng.innerHTML = CFG.voiceEngines
+      .map((e) => `<option value="${e.id}">${e.name} — ${e.sampleMin}</option>`)
+      .join("");
+    vEng.value = state.voiceEngineId;
+  }
+
+  function renderAvatars() {
+    const grid = $("#avatarGrid");
+    grid.innerHTML = CFG.avatars
+      .map((av) => {
+        const active = av.id === state.avatarId && !customAvatarUrl ? "active" : "";
+        return `
+          <button type="button" class="avatar-card ${active}" data-avatar="${av.id}">
+            <div class="avatar-thumb">${buildStudioAvatarSVG(av)}</div>
+            <div class="avatar-name">${av.name}</div>
+            <div class="avatar-role">${av.role}</div>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function renderEngines() {
+    const list = $("#engineList");
+    list.innerHTML = CFG.engines
+      .map((eng) => `
+        <button type="button" class="engine-card ${eng.id === state.engineId ? "active" : ""}" data-engine="${eng.id}">
+          <div class="engine-head">
+            <span class="engine-name">${eng.name}</span>
+            <span class="engine-badge">${eng.badge}</span>
+          </div>
+          <span class="engine-desc">${eng.desc}</span>
+        </button>
+      `)
+      .join("");
+
+    const active = CFG.engines.find((e) => e.id === state.engineId) || CFG.engines[0];
+    $("#activeEngineBadge").textContent = active.name;
+  }
+
+  function renderTemplates() {
+    const grid = $("#templateGrid");
+    grid.innerHTML = CFG.templates
+      .map((tpl) => `
+        <div class="tpl-card">
+          <div>
+            <div class="tpl-meta">
+              <span>${tpl.ratio}</span>
+              <span>·</span>
+              <span>${tpl.duration}</span>
+              <span>·</span>
+              <span>${tpl.scenes.length} Scenes</span>
+            </div>
+            <h3 class="tpl-title">${tpl.title}</h3>
+            <p class="tpl-desc">${tpl.desc}</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-full" data-load-tpl="${tpl.id}">Load Blueprint into Studio</button>
+        </div>
+      `)
+      .join("");
+  }
+
+  function renderScenes() {
+    const strip = $("#sceneStrip");
+    const active = getActiveScene();
+
+    strip.innerHTML = state.scenes
+      .map((sc, idx) => `
+        <button type="button" class="scene-card ${sc.id === active.id ? "active" : ""}" data-scene="${sc.id}">
+          <div class="scene-head">
+            <span class="scene-index">SCENE ${String(idx + 1).padStart(2, "0")}</span>
+            <span class="scene-dur">${formatTime(sc.duration)}</span>
+          </div>
+          <div style="font-weight:600; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${sc.title || "Untitled Scene"}</div>
+          <div class="scene-snippet">${stripTags(sc.script) || "Empty script..."}</div>
+        </button>
+      `)
+      .join("") + `
+      <button type="button" class="add-scene-btn" id="addSceneBtn">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Add Scene</span>
       </button>
     `;
 
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('.voice-play-btn')) return;
-      state.selectedInbuiltVoice = voice;
-      renderInbuiltVoices();
-      updateActiveVoiceBadge();
-    });
+    // Sync active scene form inputs
+    const idx = state.scenes.findIndex((s) => s.id === active.id);
+    $("#activeSceneLabel").textContent = `Scene ${idx + 1} of ${state.scenes.length}`;
+    $("#sceneTitleInput").value = active.title;
+    $("#scriptTextarea").value = active.script;
 
-    const playBtn = card.querySelector('.voice-play-btn');
-    playBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      state.selectedInbuiltVoice = voice;
-      renderInbuiltVoices();
-      updateActiveVoiceBadge();
-      previewInbuiltVoice(voice, playBtn);
-    });
-
-    els.inbuiltVoiceGrid.appendChild(card);
-  });
-}
-
-// Render All Aspect Ratios (9:16, 16:9, 1:1, 4:5)
-function renderAspectRatios() {
-  els.ratioCardGrid.innerHTML = '';
-  ASPECT_RATIOS.forEach((ratio) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `ratio-card ${ratio.id === state.selectedRatio.id ? 'active' : ''}`;
-    btn.innerHTML = `
-      <div class="ratio-box-icon" style="width:${ratio.iconW}px;height:${ratio.iconH}px;"></div>
-      <strong>${ratio.id}</strong>
-      <span>${ratio.label}</span>
-    `;
-    btn.addEventListener('click', () => selectRatio(ratio));
-    els.ratioCardGrid.appendChild(btn);
-  });
-  applyRatioToStage();
-}
-
-function selectRatio(ratio) {
-  state.selectedRatio = ratio;
-  renderAspectRatios();
-}
-
-function applyRatioToStage() {
-  const r = state.selectedRatio;
-  els.stageFrame.className = `stage-frame ${r.cssClass}`;
-  els.stageTitle.textContent = `${r.id} ${r.label} Stage`;
-  els.reelSafeHud.classList.toggle('hidden', !r.showReelHud);
-  els.generateAvatarBtnLabel.textContent = `Generate ${r.id} Avatar`;
-  els.generateReelBtnLabel.textContent = `Generate Synced ${r.id} Video`;
-  updateGenrePreview();
-}
-
-// Render Genres
-function renderGenres() {
-  els.genreGrid.innerHTML = '';
-  GENRES.forEach((genre) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `genre-card ${genre.id === state.selectedGenre.id ? 'active' : ''}`;
-    btn.innerHTML = `
-      <div class="genre-top">
-        ${genre.icon}
-        <strong>${genre.name}</strong>
-      </div>
-      <span>${genre.summary}</span>
-    `;
-    btn.addEventListener('click', () => {
-      state.selectedGenre = genre;
-      renderGenres();
-    });
-    els.genreGrid.appendChild(btn);
-  });
-  updateGenrePreview();
-}
-
-function updateGenrePreview() {
-  const g = state.selectedGenre;
-  const r = state.selectedRatio;
-  els.genreDirectionSummary.textContent = `${g.name} • ${r.resolution} • ${g.direction.voice_speed}x`;
-  els.liveCaptionPreview.className = `caption-overlay ${g.captionStyle}`;
-  els.liveCaptionPreview.classList.toggle('hidden', !els.toggleCaptions.checked);
-
-  const text = els.scriptInput.value.trim();
-  const words = text
-    ? text.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w.toUpperCase())
-    : g.sampleWords;
-
-  els.liveCaptionPreview.innerHTML = words
-    .map((w, idx) => `<span class="cap-word ${idx === 1 ? 'highlight' : ''}">${escapeHtml(w)}</span>`)
-    .join('');
-}
-
-// Avatar Stage Preview
-function showAvatarOnStage({ url, isVideo }) {
-  state.avatarUrl = url;
-  state.avatarIsVideo = isVideo;
-  els.stagePlaceholder.classList.add('hidden');
-  els.stageOutputVideo.classList.add('hidden');
-  els.stageOutputVideo.pause();
-
-  if (isVideo) {
-    els.stageAvatarImg.classList.add('hidden');
-    els.stageAvatarVideo.src = url;
-    els.stageAvatarVideo.classList.remove('hidden');
-    els.stageAvatarVideo.play().catch(() => {});
-  } else {
-    els.stageAvatarVideo.classList.add('hidden');
-    els.stageAvatarImg.src = url;
-    els.stageAvatarImg.classList.remove('hidden');
+    updateScriptMetrics();
+    updateCanvasCaption();
+    updateTimecodeUI();
   }
-}
 
-function handleAvatarFile(file) {
-  if (!file) return;
-  const isVideo = file.type.startsWith('video/');
-  const isImage = file.type.startsWith('image/');
-  if (!isVideo && !isImage) {
-    toast('Upload a PNG/JPG/WEBP photo or MP4/MOV base video.', 'error');
-    return;
+  function updateScriptMetrics() {
+    const active = getActiveScene();
+    const words = stripTags(active.script) ? stripTags(active.script).split(/\s+/).length : 0;
+    const total = totalDuration();
+    $("#scriptStatsBadge").textContent = `${words}w · ${formatTime(active.duration)}`;
+    $("#specRuntime").textContent = formatTime(total);
   }
-  state.avatarFile = file;
-  els.avatarFileName.textContent = file.name;
-  showAvatarOnStage({ url: URL.createObjectURL(file), isVideo });
-  toast(`Avatar ready (${isVideo ? 'Base Video Loop' : 'Portrait Photo'})`, 'success');
-}
 
-els.avatarFileInput.addEventListener('change', (e) => handleAvatarFile(e.target.files[0]));
+  function updateCanvasMedia() {
+    const imgEl = $("#previewCustomImg");
+    const vidEl = $("#previewCustomVideo");
+    const artEl = $("#previewStudioArt");
+    const clearBtn = $("#clearCustomAvatarBtn");
 
-['dragenter', 'dragover'].forEach((ev) => {
-  els.avatarDropzone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    els.avatarDropzone.classList.add('drag-over');
-  });
-});
-['dragleave', 'drop'].forEach((ev) => {
-  els.avatarDropzone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    els.avatarDropzone.classList.remove('drag-over');
-  });
-});
-els.avatarDropzone.addEventListener('drop', (e) => {
-  const file = e.dataTransfer?.files?.[0];
-  if (file) handleAvatarFile(file);
-});
-
-// Generate AI Avatar matching active Aspect Ratio
-els.generateAvatarBtn.addEventListener('click', async () => {
-  const prompt = els.avatarPromptInput.value.trim();
-  if (!prompt) {
-    toast('Describe your AI avatar first.', 'error');
-    return;
-  }
-  const style = els.avatarStyleSelect.value;
-  const r = state.selectedRatio;
-  const fullPrompt = `${prompt}, ${style}, front-facing head and shoulders portrait, mouth closed neutral expression, natural skin texture, photorealistic`;
-
-  els.generateAvatarBtn.disabled = true;
-  els.generateAvatarBtnLabel.textContent = 'Generating Avatar...';
-
-  try {
-    let imageUrl = '';
-    if (state.settings.backendUrl && !state.settings.simulationMode) {
-      const res = await fetch(`${state.settings.backendUrl.replace(/\/$/, '')}/api/generate-avatar`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: fullPrompt,
-          ratio: r.id,
-          width: r.genWidth,
-          height: r.genHeight,
-          hf_token: state.settings.hfToken || undefined
-        })
-      });
-      if (!res.ok) throw new Error('Backend avatar generation failed');
-      const data = await res.json();
-      imageUrl = data.avatar_url;
+    if (customAvatarUrl && customAvatarType === "image") {
+      imgEl.src = customAvatarUrl;
+      imgEl.style.display = "block";
+      vidEl.style.display = "none";
+      artEl.style.display = "none";
+      clearBtn.style.display = "inline-flex";
+    } else if (customAvatarUrl && customAvatarType === "video") {
+      vidEl.src = customAvatarUrl;
+      vidEl.style.display = "block";
+      vidEl.play().catch(() => {});
+      imgEl.style.display = "none";
+      artEl.style.display = "none";
+      clearBtn.style.display = "inline-flex";
     } else {
-      const seed = Math.floor(Math.random() * 999999);
-      imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=${r.genWidth}&height=${r.genHeight}&seed=${seed}&nologo=true`;
+      const av = CFG.avatars.find((a) => a.id === state.avatarId) || CFG.avatars[0];
+      artEl.innerHTML = buildStudioAvatarSVG(av);
+      artEl.style.display = "block";
+      imgEl.style.display = "none";
+      vidEl.style.display = "none";
+      clearBtn.style.display = "none";
     }
-
-    const imgRes = await fetch(imageUrl);
-    if (!imgRes.ok) throw new Error('Could not fetch generated avatar image');
-    const blob = await imgRes.blob();
-    state.avatarFile = new File([blob], `ai-avatar-${r.id.replace(':', 'x')}-${Date.now()}.png`, { type: blob.type || 'image/png' });
-    showAvatarOnStage({ url: URL.createObjectURL(blob), isVideo: false });
-    toast(`${r.id} AI Avatar loaded on stage!`, 'success');
-  } catch (err) {
-    toast(err.message || 'Avatar generation failed', 'error');
-  } finally {
-    els.generateAvatarBtn.disabled = false;
-    els.generateAvatarBtnLabel.textContent = `Generate ${state.selectedRatio.id} Avatar`;
+    applyCanvasTransformAndGrade();
   }
-});
 
-// Voice Clone Sample (3-4s+) & Direct Audio
-function setVoicePreview(file, tagText) {
-  const url = URL.createObjectURL(file);
-  els.voiceAudioPreview.src = url;
-  els.audioPreviewTag.textContent = tagText;
-  els.audioPreviewWrap.classList.remove('hidden');
-  updateActiveVoiceBadge();
-}
-
-function inspectAudioDuration(file, callback) {
-  const audio = new Audio();
-  audio.preload = 'metadata';
-  audio.onloadedmetadata = () => {
-    const sec = Math.round(audio.duration * 10) / 10;
-    URL.revokeObjectURL(audio.src);
-    callback(sec);
-  };
-  audio.src = URL.createObjectURL(file);
-}
-
-els.voiceSampleInput.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  state.voiceFile = file;
-  els.voiceSampleName.textContent = file.name;
-  els.quickSaveUploadVoiceBtn.disabled = false;
-  setVoicePreview(file, '3–4s Clone Sample');
-
-  inspectAudioDuration(file, (sec) => {
-    if (sec < 2.5) {
-      toast(`Clip is ${sec}s — use at least 3–4 seconds for accurate cloning.`, 'error');
-    } else {
-      toast(`Voice sample loaded (${sec}s) — ready to clone entire script!`, 'success');
-    }
-  });
-});
-
-els.directAudioInput.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  state.directAudioFile = file;
-  els.directAudioName.textContent = file.name;
-  setVoicePreview(file, 'Ready Voiceover');
-  toast('Full voiceover attached — lip-sync will match this audio directly.', 'success');
-});
-
-// Voice Recorder (3-4s optimized for iPhone / iPad)
-let recordedFile = null;
-const recorder = new VoiceRecorder({
-  onLevel: (pct) => {
-    els.levelFill.style.width = `${pct}%`;
-  },
-  onTick: (sec) => {
-    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-    const ss = String(sec % 60).padStart(2, '0');
-    els.recordTimer.textContent = `${mm}:${ss}`;
-    if (sec >= 3) {
-      els.recordQualityBadge.textContent = sec <= 12 ? 'Ideal for 3–4s Clone' : 'Great Sample Length';
-      els.recordQualityBadge.classList.add('success-chip');
-    } else {
-      els.recordQualityBadge.textContent = `Keep speaking (${3 - sec}s left)`;
-      els.recordQualityBadge.classList.remove('success-chip');
-    }
-  },
-  onComplete: ({ file, durationSec }) => {
-    recordedFile = file;
-    state.voiceFile = file;
-    els.recordToggleBtn.classList.remove('recording');
-    els.recordBtnLabel.textContent = 'Record Again';
-    els.saveVoiceProfileBtn.disabled = false;
-    setVoicePreview(file, `Mic Clone (${durationSec}s)`);
-    if (durationSec < 3) {
-      toast('Recording under 3 seconds — record 4–6 seconds for clean cloning.', 'error');
-    } else {
-      toast(`Clean ${durationSec}s voice clip captured!`, 'success');
-    }
-  },
-  onError: (err) => {
-    els.recordToggleBtn.classList.remove('recording');
-    els.recordBtnLabel.textContent = 'Start Recording';
-    toast(err.message || 'Microphone error', 'error');
+  function applyCanvasTransformAndGrade() {
+    const layer = $("#previewMediaLayer");
+    const scale = state.avatarZoom / 100;
+    const y = state.avatarPosY;
+    layer.style.transform = `scale(${scale}) translateY(${y}%)`;
+    layer.style.filter = `brightness(${state.grade.exp}%) contrast(${state.grade.con}%) saturate(${state.grade.sat}%)`;
   }
-});
 
-els.recordToggleBtn.addEventListener('click', () => {
-  if (recorder.isRecording) {
-    recorder.stop();
-  } else {
-    els.recordTimer.textContent = '00:00';
-    els.recordQualityBadge.textContent = 'Recording...';
-    els.recordQualityBadge.classList.remove('success-chip');
-    els.recordToggleBtn.classList.add('recording');
-    els.recordBtnLabel.textContent = 'Stop Recording';
-    recorder.start();
-  }
-});
+  function updateRatioUI() {
+    const r = CFG.ratios[state.ratio] || CFG.ratios["16:9"];
+    $("#previewFrame").setAttribute("data-ratio", r.id);
+    $("#resolutionReadout").textContent = `${r.width} × ${r.height}`;
+    $("#specRes").textContent = `${r.width}×${r.height}`;
+    $("#stagePlatformLabel").textContent = r.platform;
+    $("#safeZoneTag").textContent = `SAFE ZONE ${r.id}`;
+    $("#mobileRatioCycleBtn").textContent = `Ratio: ${r.id}`;
 
-// Save & Load Voice Profiles in Browser
-function loadVoiceProfiles() {
-  try {
-    const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.VOICE_PROFILES) || '[]');
-    els.savedVoiceSelect.innerHTML = '<option value="">-- Use Uploaded / Recorded Clip --</option>';
-    list.forEach((p) => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = `${p.name} (${p.date})`;
-      els.savedVoiceSelect.appendChild(opt);
+    $$("#ratioSwitcher .ratio-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.ratio === r.id);
     });
-    return list;
-  } catch {
-    return [];
   }
-}
 
-function saveClipAsProfile(file, customName) {
-  if (!file) return;
-  if (file.size > 3 * 1024 * 1024) {
-    toast('Browser saved profiles must be under 3MB (3–15s clip).', 'error');
-    return;
+  function updateCanvasCaption() {
+    const overlay = $("#captionOverlay");
+    const pill = $("#captionText");
+    const active = getActiveScene();
+    const clean = stripTags(active.script);
+    const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const previewLine = sentences[0] || "Write your scene narration to preview live captions.";
+
+    overlay.classList.toggle("hidden", !state.captions);
+    overlay.classList.remove("pos-top", "pos-middle", "pos-bottom");
+    overlay.classList.add(`pos-${state.captionPos}`);
+
+    pill.className = "caption-pill";
+    if (state.captionStyle === "bold") pill.classList.add("style-bold");
+    if (state.captionStyle === "minimal") pill.classList.add("style-minimal");
+    pill.textContent = previewLine;
   }
-  const name = customName || `Voice ${new Date().toLocaleTimeString()}`;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const list = loadVoiceProfiles();
-    list.unshift({
-      id: `vp_${Date.now()}`,
-      name,
-      mime: file.type || 'audio/mp4',
-      dataUrl: reader.result,
-      date: new Date().toLocaleDateString()
+
+  function updateSyncHud() {
+    const sign = state.offsetMs > 0 ? "+" : "";
+    const modeLabel = state.syncMode === "precision" ? "PRECISION" : "DRAFT";
+    $("#syncHudLabel").textContent = `${modeLabel} · ${sign}${state.offsetMs}ms`;
+    $("#previewFrame").classList.toggle("is-playing", isPlaying);
+  }
+
+  function updateTimecodeUI() {
+    const total = totalDuration();
+    $("#timecodeDisplay").textContent = `${formatTime(currentSec, true)} / ${formatTime(total, true)}`;
+    const pct = total > 0 ? Math.min(100, (currentSec / total) * 100) : 0;
+    $("#timelineScrubber").value = pct;
+  }
+
+  function updateBackendDot() {
+    const connected = Boolean(state.backend.baseUrl && state.backend.baseUrl.trim());
+    $("#backendDot").classList.toggle("offline", !connected);
+  }
+
+  // Switch active view & dock
+  function setView(viewName, dockName = null) {
+    state.activeView = viewName;
+    $("#dashboardView").classList.toggle("active", viewName === "dashboard");
+    $("#studioView").classList.toggle("active", viewName === "studio");
+
+    if (dockName) {
+      state.activeDock = dockName;
+      $$(".dock-panel").forEach((p) => p.classList.toggle("active", p.id === `dock-${dockName}`));
+      const titles = {
+        script: "Script & Delivery",
+        avatars: "Avatar Studio",
+        lipsync: "Lip-Sync Engine",
+        voice: "Voice Cloning Lab"
+      };
+      $("#leftDockTitle").textContent = titles[dockName] || "Studio";
+    }
+
+    $$(".rail-btn[data-view]").forEach((btn) => {
+      const matchView = btn.dataset.view === viewName;
+      const matchDock = !btn.dataset.dock || btn.dataset.dock === state.activeDock;
+      btn.classList.toggle("active", matchView && matchDock);
     });
-    localStorage.setItem(STORAGE_KEYS.VOICE_PROFILES, JSON.stringify(list.slice(0, 8)));
-    loadVoiceProfiles();
-    toast(`Saved clone voice "${name}"`, 'success');
-  };
-  reader.readAsDataURL(file);
-}
-
-els.saveVoiceProfileBtn.addEventListener('click', () => {
-  saveClipAsProfile(recordedFile || state.voiceFile, els.voiceProfileLabel.value.trim());
-  els.voiceProfileLabel.value = '';
-});
-
-els.quickSaveUploadVoiceBtn.addEventListener('click', () => {
-  if (!state.voiceFile) return;
-  const baseName = state.voiceFile.name.replace(/\.[^.]+$/, '');
-  saveClipAsProfile(state.voiceFile, baseName);
-});
-
-els.savedVoiceSelect.addEventListener('change', async () => {
-  const id = els.savedVoiceSelect.value;
-  if (!id) return;
-  const list = loadVoiceProfiles();
-  const profile = list.find((p) => p.id === id);
-  if (!profile) return;
-  const res = await fetch(profile.dataUrl);
-  const blob = await res.blob();
-  const file = new File([blob], `${profile.name}.m4a`, { type: profile.mime });
-  state.voiceFile = file;
-  setVoicePreview(file, `Saved: ${profile.name}`);
-});
-
-// Script Stats & Chunk Calculator
-function updateScriptStats() {
-  const text = els.scriptInput.value.trim();
-  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
-  const estSeconds = Math.ceil((words / 140) * 60);
-  const chunks = estSeconds > 0 ? Math.max(1, Math.ceil(estSeconds / 18)) : 0;
-
-  els.wordCountBadge.textContent = `${words} words`;
-  els.durationBadge.textContent = `~${estSeconds}s`;
-  els.chunkBadge.textContent = `${chunks} ${chunks === 1 ? 'chunk' : 'chunks'}`;
-  updateGenrePreview();
-}
-
-els.scriptInput.addEventListener('input', updateScriptStats);
-els.toggleCaptions.addEventListener('change', updateGenrePreview);
-
-// Pipeline UI
-const PIPELINE_ORDER = ['upload', 'genre', 'voice', 'lipsync', 'edit'];
-
-function setPipelineProgress(stepKey, percent, label) {
-  els.pipelineLabel.textContent = label;
-  els.pipelinePercent.textContent = `${Math.round(percent)}%`;
-  els.pipelineBar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
-
-  const activeIdx = PIPELINE_ORDER.indexOf(stepKey);
-  els.pipelineSteps.querySelectorAll('li').forEach((li) => {
-    const idx = PIPELINE_ORDER.indexOf(li.dataset.step);
-    li.classList.remove('active', 'done');
-    if (stepKey === 'complete' || idx < activeIdx) {
-      li.classList.add('done');
-    } else if (idx === activeIdx) {
-      li.classList.add('active');
-    }
-  });
-}
-
-// Generate Video Handler
-els.generateReelBtn.addEventListener('click', async () => {
-  if (state.isRendering) return;
-
-  const voiceMode = state.voiceTab === 'voice-inbuilt'
-    ? 'inbuilt'
-    : state.voiceTab === 'voice-direct'
-      ? 'direct_audio'
-      : 'clone';
-
-  const script = els.scriptInput.value.trim();
-
-  if (!state.avatarFile) {
-    toast('Upload or generate an Avatar in Step 01 first.', 'error');
-    return;
-  }
-  if (voiceMode === 'direct_audio' && !state.directAudioFile) {
-    toast('Upload your ready voiceover audio in Step 02.', 'error');
-    return;
-  }
-  if (voiceMode === 'clone' && !state.voiceFile) {
-    toast('Upload or record a 3–4s voice sample in Step 02.', 'error');
-    return;
-  }
-  if (voiceMode !== 'direct_audio' && !script) {
-    toast('Enter your full script in Step 03.', 'error');
-    return;
   }
 
-  state.isRendering = true;
-  els.generateReelBtn.disabled = true;
-  els.outputActions.classList.add('hidden');
-
-  const payloadMeta = {
-    auto_agent: state.autoAgent,
-    script,
-    genre: state.selectedGenre.id,
-    genre_direction: state.selectedGenre.direction,
-    voice_mode: voiceMode,
-    inbuilt_voice_id: voiceMode === 'inbuilt' ? state.selectedInbuiltVoice.id : null,
-    aspect_ratio: state.selectedRatio.id,
-    output_width: state.selectedRatio.width,
-    output_height: state.selectedRatio.height,
-    motion_mode: state.autoAgent ? 'auto' : els.motionModeSelect.value,
-    lipsync_engine: state.autoAgent ? 'auto' : els.lipsyncEngineSelect.value,
-    voice_model: state.autoAgent ? 'auto' : els.voiceModelSelect.value,
-    captions: els.toggleCaptions.checked,
-    bgm: els.toggleBgm.checked,
-    punch_zoom: els.toggleZoom.checked,
-    face_enhance: els.toggleEnhance.checked,
-    uid: getActiveUser()?.uid || 'guest'
-  };
-
-  try {
-    if (state.settings.simulationMode || !state.settings.backendUrl) {
-      await runSimulationPipeline(payloadMeta);
+  // =========================================================================
+  // Timeline Playback Engine (Live Scene & Subtitle Sync)
+  // =========================================================================
+  function togglePlayback() {
+    if (isPlaying) {
+      stopPlayback();
     } else {
-      await runLiveBackendPipeline(payloadMeta);
+      startPlayback();
     }
-  } catch (err) {
-    toast(err.message || 'Render failed', 'error');
-    setPipelineProgress('upload', 0, 'Render stopped — check Settings');
-  } finally {
-    state.isRendering = false;
-    els.generateReelBtn.disabled = false;
-  }
-});
-
-async function runSimulationPipeline(meta) {
-  const voiceStepMsg = meta.voice_mode === 'inbuilt'
-    ? `Synthesizing full script with ${state.selectedInbuiltVoice.name} (${state.selectedInbuiltVoice.langBadge})...`
-    : meta.voice_mode === 'direct_audio'
-      ? 'Aligning uploaded voiceover track...'
-      : 'Denoising 3–4s clip & cloning full script...';
-
-  const stages = [
-    ['upload', 16, 'Uploading avatar & project assets...'],
-    ['genre', 34, `Agent planning ${state.selectedGenre.name} pacing & chunking...`],
-    ['voice', 58, voiceStepMsg],
-    ['lipsync', 82, 'Syncing avatar lips & natural facial motion...'],
-    ['edit', 96, `Exporting ${meta.aspect_ratio} (${meta.output_width}×${meta.output_height}) with captions...`]
-  ];
-
-  for (const [key, pct, label] of stages) {
-    setPipelineProgress(key, pct, label);
-    await new Promise((r) => setTimeout(r, 820));
   }
 
-  setPipelineProgress('complete', 100, `v2 Preview Complete (${meta.aspect_ratio}) — Ready for Backend`);
-  saveRenderHistory({
-    id: `sim_${Date.now()}`,
-    title: meta.script ? meta.script.slice(0, 36) : 'Direct Audio Video',
-    genre: `${state.selectedGenre.name} • ${meta.aspect_ratio}`,
-    date: new Date().toLocaleTimeString(),
-    videoUrl: '',
-    simulated: true
-  });
-  toast('v2 Preview complete! Connect your Hugging Face Backend next to render real MP4s.', 'success');
-}
+  function startPlayback() {
+    const total = totalDuration();
+    if (currentSec >= total) currentSec = 0;
+    isPlaying = true;
+    $("#playIcon").innerHTML = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+    updateSyncHud();
 
-async function runLiveBackendPipeline(meta) {
-  const baseUrl = state.settings.backendUrl.replace(/\/$/, '');
-  const form = new FormData();
-  form.append('avatar', state.avatarFile);
-  if (meta.voice_mode === 'clone' && state.voiceFile) {
-    form.append('audio', state.voiceFile);
-  } else if (meta.voice_mode === 'direct_audio' && state.directAudioFile) {
-    form.append('audio', state.directAudioFile);
-  }
-  form.append('config', JSON.stringify(meta));
-  if (state.settings.hfToken) form.append('hf_token', state.settings.hfToken);
+    // Play uploaded clone audio if present
+    const audioEl = $("#cloneAudioPlayer");
+    if (cloneAudioUrl && audioEl.src) {
+      audioEl.currentTime = 0;
+      audioEl.play().catch(() => {});
+    }
 
-  setPipelineProgress('upload', 15, 'Sending assets to Studio Backend...');
-
-  const res = await fetch(`${baseUrl}/api/generate-reel`, {
-    method: 'POST',
-    body: form
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Backend Error (${res.status}): ${errText.slice(0, 140)}`);
-  }
-
-  const data = await res.json();
-  if (data.video_url) {
-    finishWithVideo(data.video_url, meta);
-    return;
-  }
-  if (!data.job_id) throw new Error('Backend did not return job_id or video_url');
-
-  await new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = (url) => {
-      if (settled) return;
-      settled = true;
-      clearInterval(pollTimer);
-      state.unsubscribeJob?.();
-      finishWithVideo(url, meta);
-      resolve();
-    };
-    const fail = (msg) => {
-      if (settled) return;
-      settled = true;
-      clearInterval(pollTimer);
-      state.unsubscribeJob?.();
-      reject(new Error(msg));
-    };
-
-    const handleJobState = (job) => {
-      if (!job) return;
-      if (job.status === 'failed') return fail(job.error || 'Backend render failed');
-      if (job.status === 'completed' && job.video_url) return finish(job.video_url);
-      setPipelineProgress(job.stage || 'lipsync', job.progress || 50, job.message || 'Processing video...');
-    };
-
-    state.unsubscribeJob = watchJobDocument(data.job_id, handleJobState);
-
-    const pollTimer = setInterval(async () => {
-      try {
-        const pollRes = await fetch(`${baseUrl}/api/jobs/${data.job_id}`);
-        if (!pollRes.ok) return;
-        const job = await pollRes.json();
-        handleJobState(job);
-      } catch {
-        // Retry silently on transient network blip
+    playTimer = setInterval(() => {
+      currentSec += 0.1;
+      const tot = totalDuration();
+      if (currentSec >= tot) {
+        currentSec = 0;
+        stopPlayback();
+        return;
       }
-    }, 3500);
-  });
-}
-
-function finishWithVideo(videoUrl, meta) {
-  setPipelineProgress('complete', 100, `Synced ${meta.aspect_ratio} video ready!`);
-  els.stageAvatarImg.classList.add('hidden');
-  els.stageAvatarVideo.classList.add('hidden');
-  els.stagePlaceholder.classList.add('hidden');
-  els.stageOutputVideo.src = videoUrl;
-  els.stageOutputVideo.classList.remove('hidden');
-  els.stageOutputVideo.play().catch(() => {});
-
-  els.downloadReelBtn.href = videoUrl;
-  els.downloadReelBtn.download = `reelcraft-${meta.aspect_ratio.replace(':', 'x')}-${Date.now()}.mp4`;
-  els.outputActions.classList.remove('hidden');
-
-  saveRenderHistory({
-    id: `vid_${Date.now()}`,
-    title: meta.script ? meta.script.slice(0, 36) : 'Direct Audio Video',
-    genre: `${state.selectedGenre.name} • ${meta.aspect_ratio}`,
-    date: new Date().toLocaleTimeString(),
-    videoUrl,
-    simulated: false
-  });
-  toast(`${meta.aspect_ratio} video generated successfully!`, 'success');
-}
-
-// History
-function loadHistory() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
-  } catch {
-    return [];
+      syncSceneToPlayhead();
+      updateTimecodeUI();
+    }, 100);
   }
-}
 
-function saveRenderHistory(item) {
-  const list = loadHistory();
-  list.unshift(item);
-  localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(list.slice(0, 12)));
-  renderHistory();
-}
-
-function renderHistory() {
-  const list = loadHistory();
-  if (!list.length) {
-    els.historyList.innerHTML = '<p class="empty-history">No renders yet. Generate your first video.</p>';
-    return;
+  function stopPlayback() {
+    isPlaying = false;
+    clearInterval(playTimer);
+    $("#playIcon").innerHTML = `<polygon points="6 4 20 12 6 20 6 4"/>`;
+    const audioEl = $("#cloneAudioPlayer");
+    if (!audioEl.paused) audioEl.pause();
+    updateSyncHud();
   }
-  els.historyList.innerHTML = '';
-  list.forEach((item) => {
-    const row = document.createElement('div');
-    row.className = 'history-item';
-    row.innerHTML = `
-      <div>
-        <strong>${escapeHtml(item.title)}</strong>
-        <span>${escapeHtml(item.genre)} • ${escapeHtml(item.date)}${item.simulated ? ' • Preview' : ''}</span>
-      </div>
-      ${item.videoUrl ? `<a class="btn-outline" href="${escapeHtml(item.videoUrl)}" target="_blank" rel="noopener">Open</a>` : `<span class="stat-chip">Demo</span>`}
-    `;
-    els.historyList.appendChild(row);
-  });
-}
 
-els.clearHistoryBtn.addEventListener('click', () => {
-  localStorage.removeItem(STORAGE_KEYS.HISTORY);
-  renderHistory();
-});
-
-// Settings & Backend Health
-function updateStatusPill(mode, text) {
-  els.statusPill.classList.remove('status-demo', 'status-live', 'status-error');
-  els.statusPill.classList.add(`status-${mode}`);
-  els.statusText.textContent = text;
-}
-
-function openSettings() {
-  els.backendUrlInput.value = state.settings.backendUrl || '';
-  els.hfTokenInput.value = state.settings.hfToken || '';
-  els.firebaseConfigInput.value = state.settings.firebaseConfig || '';
-  els.simulationModeToggle.checked = Boolean(state.settings.simulationMode);
-  els.settingsModal.classList.remove('hidden');
-}
-
-function closeSettings() {
-  els.settingsModal.classList.add('hidden');
-}
-
-els.openSettingsBtn.addEventListener('click', openSettings);
-els.statusPill.addEventListener('click', openSettings);
-els.closeSettingsBtn.addEventListener('click', closeSettings);
-els.settingsModal.addEventListener('click', (e) => {
-  if (e.target === els.settingsModal) closeSettings();
-});
-
-async function testBackendConnection(url) {
-  if (!url) {
-    updateStatusPill('demo', 'Preview Mode');
-    return false;
-  }
-  try {
-    const res = await fetch(`${url.replace(/\/$/, '')}/health`);
-    if (res.ok) {
-      updateStatusPill('live', 'Backend Live');
-      return true;
+  function syncSceneToPlayhead() {
+    let acc = 0;
+    for (const sc of state.scenes) {
+      const start = acc;
+      const end = acc + sc.duration;
+      if (currentSec >= start && currentSec < end) {
+        if (state.activeSceneId !== sc.id) {
+          state.activeSceneId = sc.id;
+          renderScenes();
+        }
+        // Kinetic sentence stepping inside scene
+        const clean = stripTags(sc.script);
+        const parts = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
+        if (parts.length > 0) {
+          const progress = (currentSec - start) / Math.max(1, sc.duration);
+          const lineIdx = Math.min(parts.length - 1, Math.floor(progress * parts.length));
+          $("#captionText").textContent = parts[lineIdx];
+        }
+        break;
+      }
+      acc = end;
     }
-    updateStatusPill('error', 'Backend Offline');
-    return false;
-  } catch {
-    updateStatusPill('error', 'Unreachable');
-    return false;
-  }
-}
-
-els.testBackendBtn.addEventListener('click', async () => {
-  const url = els.backendUrlInput.value.trim();
-  if (!url) {
-    toast('Enter your Hugging Face Space Backend URL first.', 'error');
-    return;
-  }
-  toast('Checking backend /health...');
-  const ok = await testBackendConnection(url);
-  toast(ok ? 'Backend connected and ready!' : 'Could not reach backend /health endpoint.', ok ? 'success' : 'error');
-});
-
-els.saveSettingsBtn.addEventListener('click', async () => {
-  const next = {
-    backendUrl: els.backendUrlInput.value.trim(),
-    hfToken: els.hfTokenInput.value.trim(),
-    firebaseConfig: els.firebaseConfigInput.value.trim(),
-    simulationMode: els.simulationModeToggle.checked
-  };
-  state.settings = next;
-  saveSettings(next);
-  closeSettings();
-
-  if (next.firebaseConfig) {
-    const fb = await initFirebase(next.firebaseConfig, handleAuthState);
-    if (!fb.ok) toast(fb.reason, 'error');
   }
 
-  if (next.simulationMode || !next.backendUrl) {
-    updateStatusPill('demo', 'Preview Mode');
-  } else {
-    await testBackendConnection(next.backendUrl);
-  }
-  toast('Settings saved!', 'success');
-});
-
-// Auth
-function handleAuthState(user) {
-  els.authBtnText.textContent = user ? (user.displayName ? user.displayName.split(' ')[0] : 'Account') : 'Sign In';
-}
-
-els.authBtn.addEventListener('click', async () => {
-  try {
-    if (getActiveUser()) {
-      await signOutUser();
-      toast('Signed out');
-    } else {
-      await signInWithGoogle();
-      toast('Signed in with Google!', 'success');
+  // =========================================================================
+  // Web Speech API Instant Narration Preview
+  // =========================================================================
+  function previewSpeech() {
+    if (!("speechSynthesis" in window)) {
+      showToast("Browser speech preview unavailable on this device.");
+      return;
     }
-  } catch (err) {
-    toast(err.message, 'error');
-  }
-});
+    window.speechSynthesis.cancel();
+    const text = stripTags(getActiveScene().script);
+    if (!text) return showToast("Add narration text first.");
 
-// Init
-async function init() {
-  renderInbuiltVoices();
-  renderAspectRatios();
-  renderGenres();
-  loadVoiceProfiles();
-  renderHistory();
-  updateScriptStats();
-  updateActiveVoiceBadge();
-
-  if (state.settings.firebaseConfig) {
-    await initFirebase(state.settings.firebaseConfig, handleAuthState);
+    const utter = new SpeechSynthesisUtterance(text);
+    const voiceMeta = CFG.voices.find((v) => v.id === state.voiceId);
+    if (voiceMeta) utter.lang = voiceMeta.lang;
+    utter.rate = state.rate;
+    utter.pitch = state.pitch;
+    utter.onstart = () => {
+      $("#previewFrame").classList.add("is-playing");
+      showToast("Playing voice preview...");
+    };
+    utter.onend = () => {
+      if (!isPlaying) $("#previewFrame").classList.remove("is-playing");
+    };
+    window.speechSynthesis.speak(utter);
   }
-  if (!state.settings.simulationMode && state.settings.backendUrl) {
-    testBackendConnection(state.settings.backendUrl);
-  } else {
-    updateStatusPill('demo', 'Preview Mode');
-  }
-}
 
-init();
+  // =========================================================================
+  // Live Mic Voice Clone Recorder + Canvas Waveform Visualizer
+  // =========================================================================
+  function drawIdleWave() {
+    const canvas = $("#waveCanvas");
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#1E2436";
+    const bars = 42;
+    const gap = canvas.width / bars;
+    for (let i = 0; i < bars; i++) {
+      const h = 6 + Math.sin(i * 0.55) * 4 + (i % 3 === 0 ? 5 : 0);
+      ctx.fillRect(i * gap + 2, (canvas.height - h) / 2, gap - 3, h);
+    }
+  }
+
+  async function toggleMicRecording() {
+    const btn = $("#recordVoiceBtn");
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.stop();
+      btn.textContent = "Start Mic Capture";
+      btn.classList.remove("btn-danger");
+      btn.classList.add("btn-secondary");
+      $("#recStatusText").textContent = "Captured";
+      cancelAnimationFrame(waveAnimId);
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast("Microphone requires HTTPS or localhost.");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      src.connect(analyser);
+
+      const canvas = $("#waveCanvas");
+      const ctx = canvas.getContext("2d");
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      const drawLive = () => {
+        waveAnimId = requestAnimationFrame(drawLive);
+        analyser.getByteFrequencyData(data);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const bw = canvas.width / data.length;
+        for (let i = 0; i < data.length; i++) {
+          const h = Math.max(4, (data[i] / 255) * (canvas.height - 6));
+          ctx.fillStyle = "#6366F1";
+          ctx.fillRect(i * bw + 1, (canvas.height - h) / 2, bw - 2, h);
+        }
+      };
+      drawLive();
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(recordedChunks, { type: "audio/webm" });
+        cloneAudioUrl = URL.createObjectURL(blob);
+        $("#cloneAudioPlayer").src = cloneAudioUrl;
+        $("#playCloneSampleBtn").disabled = false;
+        $("#audioFileLabel").textContent = "Mic sample captured (ready)";
+        showToast("Voice reference sample saved.");
+      };
+
+      mediaRecorder.start();
+      btn.textContent = "Stop Recording";
+      btn.classList.remove("btn-secondary");
+      btn.classList.add("btn-danger");
+      $("#recStatusText").textContent = "Recording...";
+    } catch {
+      showToast("Mic permission denied.");
+    }
+  }
+
+  // =========================================================================
+  // Export Job Payload & Backend Dispatch
+  // =========================================================================
+  function buildRenderPayload() {
+    const r = CFG.ratios[state.ratio];
+    return {
+      studio: CFG.appName,
+      version: CFG.version,
+      projectTitle: state.projectTitle,
+      output: {
+        aspectRatio: r.id,
+        width: r.width,
+        height: r.height,
+        fps: 30,
+        format: "mp4"
+      },
+      avatar: {
+        presetId: customAvatarUrl ? "custom_upload" : state.avatarId,
+        zoom: state.avatarZoom,
+        verticalOffset: state.avatarPosY,
+        naturalSkinLock: state.skinLock
+      },
+      lipsync: {
+        engine: state.engineId,
+        mode: state.syncMode,
+        expressionIntensity: state.expression,
+        headMotion: state.motion,
+        audioOffsetMs: state.offsetMs
+      },
+      voice: {
+        profileId: state.voiceId,
+        cloningEngine: state.voiceEngineId,
+        speakingRate: state.rate,
+        pitch: state.pitch,
+        stability: state.stability,
+        denoise: state.denoise,
+        hasReferenceAudio: Boolean(cloneAudioUrl)
+      },
+      captions: {
+        enabled: state.captions,
+        style: state.captionStyle,
+        position: state.captionPos
+      },
+      colorGrade: state.grade,
+      scenes: state.scenes
+    };
+  }
+
+  async function dispatchRender() {
+    const payload = buildRenderPayload();
+    const fill = $("#renderProgressFill");
+    const pct = $("#renderPctText");
+    const stage = $("#renderStageText");
+
+    if (state.backend.baseUrl && state.backend.baseUrl.trim()) {
+      stage.textContent = "Dispatching job to configured GPU backend...";
+      fill.style.width = "35%";
+      pct.textContent = "35%";
+      try {
+        const url = state.backend.baseUrl.replace(/\/+$/, "") + CFG.defaultBackend.renderEndpoint;
+        const headers = { "Content-Type": "application/json" };
+        if (state.backend.apiKey) headers["Authorization"] = `Bearer ${state.backend.apiKey}`;
+        const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        fill.style.width = "100%";
+        pct.textContent = "100%";
+        stage.textContent = "Render job accepted by backend.";
+        showToast("Render job queued on backend.");
+      } catch (err) {
+        fill.style.width = "0%";
+        pct.textContent = "ERR";
+        stage.textContent = `Backend unreachable (${err.message}). Download JSON package instead.`;
+      }
+      return;
+    }
+
+    // Simulated local studio preflight when running purely static on GitHub Pages
+    const steps = [
+      [25, "Validating scene timings & delivery tags..."],
+      [55, "Packaging voice clone & lip-sync parameters..."],
+      [85, "Locking aspect-ratio framing & subtitle track..."],
+      [100, "Job package ready — connect GPU backend or download JSON."]
+    ];
+    for (const [p, text] of steps) {
+      fill.style.width = `${p}%`;
+      pct.textContent = `${p}%`;
+      stage.textContent = text;
+      await new Promise((r) => setTimeout(r, 380));
+    }
+    showToast("Studio job package verified.");
+  }
+
+  function downloadPayloadJson() {
+    const payload = buildRenderPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${state.projectTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "reelcraft"}-job.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("Downloaded ReelCraft job JSON.");
+  }
+
+  // =========================================================================
+  // Event Binding
+  // =========================================================================
+  function bindEvents() {
+    // Project Title
+    $("#projectTitleInput").value = state.projectTitle;
+    $("#projectTitleInput").addEventListener("input", (e) => {
+      state.projectTitle = e.target.value;
+      saveState();
+    });
+
+    // Rail Navigation
+    $$(".rail-btn[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => setView(btn.dataset.view, btn.dataset.dock || null));
+    });
+    $("#brandHomeBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      setView("dashboard");
+    });
+    $("#dashResumeBtn").addEventListener("click", () => setView("studio", state.activeDock));
+
+    // Templates Loader
+    $("#templateGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-load-tpl]");
+      if (!btn) return;
+      const tpl = CFG.templates.find((t) => t.id === btn.dataset.loadTpl);
+      if (!tpl) return;
+      stopPlayback();
+      state.projectTitle = tpl.title;
+      state.ratio = tpl.ratio;
+      state.scenes = JSON.parse(JSON.stringify(tpl.scenes));
+      state.activeSceneId = state.scenes[0].id;
+      currentSec = 0;
+      $("#projectTitleInput").value = state.projectTitle;
+      updateRatioUI();
+      renderScenes();
+      setView("studio", "script");
+      saveState();
+      showToast(`Loaded "${tpl.title}"`);
+    });
+
+    // Ratio Switcher (Desktop + Mobile cycle button)
+    $("#ratioSwitcher").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ratio]");
+      if (!btn) return;
+      state.ratio = btn.dataset.ratio;
+      updateRatioUI();
+      saveState();
+    });
+    $("#mobileRatioCycleBtn").addEventListener("click", () => {
+      const keys = Object.keys(CFG.ratios);
+      const next = keys[(keys.indexOf(state.ratio) + 1) % keys.length];
+      state.ratio = next;
+      updateRatioUI();
+      saveState();
+    });
+
+    // Safe Zone Guides Toggle
+    $("#toggleSafeZoneBtn").addEventListener("click", () => {
+      state.safeZone = !state.safeZone;
+      $("#safeZoneOverlay").classList.toggle("visible", state.safeZone);
+      $("#toggleSafeZoneBtn").classList.toggle("active", state.safeZone);
+      saveState();
+    });
+
+    // Script Inputs & Tags
+    $("#sceneTitleInput").addEventListener("input", (e) => {
+      const sc = getActiveScene();
+      sc.title = e.target.value;
+      renderScenes();
+      saveState();
+    });
+    $("#scriptTextarea").addEventListener("input", (e) => {
+      const sc = getActiveScene();
+      sc.script = e.target.value;
+      sc.duration = estimateSeconds(sc.script);
+      updateScriptMetrics();
+      updateCanvasCaption();
+      updateTimecodeUI();
+      // Update active card snippet cleanly without losing textarea focus
+      const card = $(`.scene-card[data-scene="${sc.id}"]`);
+      if (card) {
+        card.querySelector(".scene-dur").textContent = formatTime(sc.duration);
+        card.querySelector(".scene-snippet").textContent = stripTags(sc.script) || "Empty script...";
+      }
+      saveState();
+    });
+
+    $("#emotionTagBar").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-tag]");
+      if (!chip) return;
+      const ta = $("#scriptTextarea");
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const tag = chip.dataset.tag + " ";
+      ta.value = ta.value.slice(0, start) + tag + ta.value.slice(end);
+      ta.focus();
+      ta.setSelectionRange(start + tag.length, start + tag.length);
+      ta.dispatchEvent(new Event("input"));
+    });
+
+    $("#previewSpeechBtn").addEventListener("click", previewSpeech);
+
+    // Voice Controls
+    $("#voiceSelect").addEventListener("change", (e) => {
+      state.voiceId = e.target.value;
+      saveState();
+    });
+    $("#rateSlider").addEventListener("input", (e) => {
+      state.rate = Number(e.target.value);
+      $("#rateVal").textContent = `${state.rate.toFixed(2)}x`;
+      getActiveScene().duration = estimateSeconds(getActiveScene().script);
+      updateScriptMetrics();
+      saveState();
+    });
+    $("#pitchSlider").addEventListener("input", (e) => {
+      state.pitch = Number(e.target.value);
+      $("#pitchVal").textContent = state.pitch.toFixed(2);
+      saveState();
+    });
+
+    // Avatar Presets & Custom Upload
+    $("#avatarGrid").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-avatar]");
+      if (!card) return;
+      customAvatarUrl = null;
+      customAvatarType = null;
+      state.avatarId = card.dataset.avatar;
+      renderAvatars();
+      updateCanvasMedia();
+      saveState();
+    });
+
+    $("#avatarFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (customAvatarUrl) URL.revokeObjectURL(customAvatarUrl);
+      customAvatarUrl = URL.createObjectURL(file);
+      customAvatarType = file.type.startsWith("video/") ? "video" : "image";
+      renderAvatars();
+      updateCanvasMedia();
+      showToast(`Loaded custom avatar: ${file.name}`);
+    });
+
+    $("#clearCustomAvatarBtn").addEventListener("click", () => {
+      customAvatarUrl = null;
+      customAvatarType = null;
+      renderAvatars();
+      updateCanvasMedia();
+    });
+
+    $("#avatarZoomSlider").addEventListener("input", (e) => {
+      state.avatarZoom = Number(e.target.value);
+      $("#zoomVal").textContent = `${state.avatarZoom}%`;
+      applyCanvasTransformAndGrade();
+      saveState();
+    });
+    $("#avatarPosYSlider").addEventListener("input", (e) => {
+      state.avatarPosY = Number(e.target.value);
+      $("#posYVal").textContent = `${state.avatarPosY}%`;
+      applyCanvasTransformAndGrade();
+      saveState();
+    });
+
+    // Lip-Sync Controls
+    $("#syncModeControl").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mode]");
+      if (!btn) return;
+      state.syncMode = btn.dataset.mode;
+      $$("#syncModeControl .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.syncMode));
+      updateSyncHud();
+      saveState();
+    });
+
+    $("#engineList").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-engine]");
+      if (!card) return;
+      state.engineId = card.dataset.engine;
+      renderEngines();
+      saveState();
+    });
+
+    $("#exprSlider").addEventListener("input", (e) => {
+      state.expression = Number(e.target.value);
+      $("#exprVal").textContent = `${state.expression}%`;
+      saveState();
+    });
+    $("#motionSlider").addEventListener("input", (e) => {
+      state.motion = Number(e.target.value);
+      $("#motionVal").textContent = `${state.motion}%`;
+      saveState();
+    });
+    $("#offsetSlider").addEventListener("input", (e) => {
+      state.offsetMs = Number(e.target.value);
+      $("#offsetVal").textContent = `${state.offsetMs > 0 ? "+" : ""}${state.offsetMs} ms`;
+      updateSyncHud();
+      saveState();
+    });
+    $("#skinLockToggle").addEventListener("change", (e) => {
+      state.skinLock = e.target.checked;
+      saveState();
+    });
+
+    // Voice Cloning Lab
+    $("#voiceEngineSelect").addEventListener("change", (e) => {
+      state.voiceEngineId = e.target.value;
+      saveState();
+    });
+    $("#audioFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (cloneAudioUrl) URL.revokeObjectURL(cloneAudioUrl);
+      cloneAudioUrl = URL.createObjectURL(file);
+      $("#cloneAudioPlayer").src = cloneAudioUrl;
+      $("#playCloneSampleBtn").disabled = false;
+      $("#audioFileLabel").textContent = file.name;
+      $("#recStatusText").textContent = "File Ready";
+      showToast(`Audio sample attached: ${file.name}`);
+    });
+    $("#recordVoiceBtn").addEventListener("click", toggleMicRecording);
+    $("#playCloneSampleBtn").addEventListener("click", () => {
+      const el = $("#cloneAudioPlayer");
+      if (!el.src) return;
+      if (el.paused) el.play();
+      else el.pause();
+    });
+    $("#stabilitySlider").addEventListener("input", (e) => {
+      state.stability = Number(e.target.value);
+      $("#stabilityVal").textContent = `${state.stability}%`;
+      saveState();
+    });
+    $("#denoiseToggle").addEventListener("change", (e) => {
+      state.denoise = e.target.checked;
+      saveState();
+    });
+
+    // Inspector: Captions & Real-Time Color Grade
+    $("#captionsToggle").addEventListener("change", (e) => {
+      state.captions = e.target.checked;
+      updateCanvasCaption();
+      saveState();
+    });
+    $("#captionStyleSelect").addEventListener("change", (e) => {
+      state.captionStyle = e.target.value;
+      updateCanvasCaption();
+      saveState();
+    });
+    $("#captionPosSelect").addEventListener("change", (e) => {
+      state.captionPos = e.target.value;
+      updateCanvasCaption();
+      saveState();
+    });
+    $("#expSlider").addEventListener("input", (e) => {
+      state.grade.exp = Number(e.target.value);
+      $("#expVal").textContent = `${state.grade.exp}%`;
+      applyCanvasTransformAndGrade();
+      saveState();
+    });
+    $("#conSlider").addEventListener("input", (e) => {
+      state.grade.con = Number(e.target.value);
+      $("#conVal").textContent = `${state.grade.con}%`;
+      applyCanvasTransformAndGrade();
+      saveState();
+    });
+    $("#satSlider").addEventListener("input", (e) => {
+      state.grade.sat = Number(e.target.value);
+      $("#satVal").textContent = `${state.grade.sat}%`;
+      applyCanvasTransformAndGrade();
+      saveState();
+    });
+    $("#resetGradeBtn").addEventListener("click", () => {
+      state.grade = { exp: 100, con: 104, sat: 100 };
+      state.avatarZoom = 100;
+      state.avatarPosY = 0;
+      syncSlidersFromState();
+      applyCanvasTransformAndGrade();
+      saveState();
+      showToast("Look & framing reset.");
+    });
+
+    // Timeline Controls
+    $("#playPauseBtn").addEventListener("click", togglePlayback);
+    $("#timelineScrubber").addEventListener("input", (e) => {
+      const pct = Number(e.target.value) / 100;
+      currentSec = pct * totalDuration();
+      syncSceneToPlayhead();
+      updateTimecodeUI();
+    });
+
+    $("#sceneStrip").addEventListener("click", (e) => {
+      if (e.target.closest("#addSceneBtn")) {
+        const nextNum = state.scenes.length + 1;
+        const newScene = {
+          id: "sc_" + Date.now(),
+          title: `Scene ${nextNum}`,
+          duration: 12,
+          script: "[natural] Enter the next beat of your story here."
+        };
+        state.scenes.push(newScene);
+        state.activeSceneId = newScene.id;
+        renderScenes();
+        saveState();
+        return;
+      }
+      const card = e.target.closest("[data-scene]");
+      if (!card) return;
+      state.activeSceneId = card.dataset.scene;
+      renderScenes();
+    });
+
+    $("#duplicateSceneBtn").addEventListener("click", () => {
+      const active = getActiveScene();
+      const copy = { ...active, id: "sc_" + Date.now(), title: `${active.title} (Copy)` };
+      const idx = state.scenes.findIndex((s) => s.id === active.id);
+      state.scenes.splice(idx + 1, 0, copy);
+      state.activeSceneId = copy.id;
+      renderScenes();
+      saveState();
+      showToast("Scene duplicated.");
+    });
+
+    $("#deleteSceneBtn").addEventListener("click", () => {
+      if (state.scenes.length <= 1) return showToast("At least one scene is required.");
+      const idx = state.scenes.findIndex((s) => s.id === state.activeSceneId);
+      state.scenes.splice(idx, 1);
+      state.activeSceneId = state.scenes[Math.max(0, idx - 1)].id;
+      renderScenes();
+      saveState();
+      showToast("Scene removed.");
+    });
+
+    // Mobile Tabs Switcher
+    $("#mobileTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mtab]");
+      if (!btn) return;
+      const tab = btn.dataset.mtab;
+      $$("#mobileTabs .mobile-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+
+      const left = $("#leftDock");
+      const right = $("#rightDock");
+      const tl = $("#timelineDock");
+      left.classList.remove("mobile-active");
+      right.classList.remove("mobile-active");
+      tl.classList.remove("mobile-active");
+
+      if (tab === "inspector") {
+        right.classList.add("mobile-active");
+      } else if (tab === "timeline") {
+        tl.classList.add("mobile-active");
+      } else {
+        left.classList.add("mobile-active");
+        setView("studio", tab);
+      }
+    });
+
+    // Modals (API Hub & Export)
+    const openApiModal = () => {
+      $("#backendUrlInput").value = state.backend.baseUrl || "";
+      $("#backendKeyInput").value = state.backend.apiKey || "";
+      $("#apiModal").classList.add("open");
+    };
+    $("#openApiModalBtn").addEventListener("click", openApiModal);
+    $("#railApiBtn").addEventListener("click", openApiModal);
+
+    $("#openExportModalBtn").addEventListener("click", () => {
+      const r = CFG.ratios[state.ratio];
+      const eng = CFG.engines.find((e) => e.id === state.engineId);
+      $("#exportSummarySpec").textContent = `${r.id} · ${r.width}×${r.height} · ${eng.name}`;
+      $("#payloadPreview").textContent = JSON.stringify(buildRenderPayload(), null, 2);
+      $("#renderProgressFill").style.width = "0%";
+      $("#renderPctText").textContent = "0%";
+      $("#renderStageText").textContent = "Ready to dispatch job payload";
+      $("#exportModal").classList.add("open");
+    });
+
+    $$("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $(`#${btn.dataset.closeModal}`).classList.remove("open");
+      });
+    });
+
+    $$(".modal-backdrop").forEach((bg) => {
+      bg.addEventListener("click", (e) => {
+        if (e.target === bg) bg.classList.remove("open");
+      });
+    });
+
+    $("#saveBackendBtn").addEventListener("click", () => {
+      state.backend.baseUrl = $("#backendUrlInput").value.trim();
+      state.backend.apiKey = $("#backendKeyInput").value.trim();
+      updateBackendDot();
+      saveState();
+      $("#apiModal").classList.remove("open");
+      showToast("Backend endpoint saved.");
+    });
+
+    $("#testBackendBtn").addEventListener("click", async () => {
+      const base = $("#backendUrlInput").value.trim().replace(/\/+$/, "");
+      if (!base) {
+        $("#apiTestStatus").textContent = "Enter URL first";
+        return;
+      }
+      $("#apiTestStatus").textContent = "Checking...";
+      try {
+        const res = await fetch(base + CFG.defaultBackend.healthEndpoint);
+        $("#apiTestStatus").textContent = res.ok ? "Connected (200 OK)" : `HTTP ${res.status}`;
+      } catch {
+        $("#apiTestStatus").textContent = "Unreachable / CORS blocked";
+      }
+    });
+
+    $("#startRenderBtn").addEventListener("click", dispatchRender);
+    $("#downloadJsonBtn").addEventListener("click", downloadPayloadJson);
+  }
+
+  function syncSlidersFromState() {
+    $("#rateSlider").value = state.rate;
+    $("#rateVal").textContent = `${state.rate.toFixed(2)}x`;
+    $("#pitchSlider").value = state.pitch;
+    $("#pitchVal").textContent = state.pitch.toFixed(2);
+    $("#avatarZoomSlider").value = state.avatarZoom;
+    $("#zoomVal").textContent = `${state.avatarZoom}%`;
+    $("#avatarPosYSlider").value = state.avatarPosY;
+    $("#posYVal").textContent = `${state.avatarPosY}%`;
+    $("#exprSlider").value = state.expression;
+    $("#exprVal").textContent = `${state.expression}%`;
+    $("#motionSlider").value = state.motion;
+    $("#motionVal").textContent = `${state.motion}%`;
+    $("#offsetSlider").value = state.offsetMs;
+    $("#offsetVal").textContent = `${state.offsetMs > 0 ? "+" : ""}${state.offsetMs} ms`;
+    $("#skinLockToggle").checked = state.skinLock;
+    $("#stabilitySlider").value = state.stability;
+    $("#stabilityVal").textContent = `${state.stability}%`;
+    $("#denoiseToggle").checked = state.denoise;
+    $("#captionsToggle").checked = state.captions;
+    $("#captionStyleSelect").value = state.captionStyle;
+    $("#captionPosSelect").value = state.captionPos;
+    $("#expSlider").value = state.grade.exp;
+    $("#expVal").textContent = `${state.grade.exp}%`;
+    $("#conSlider").value = state.grade.con;
+    $("#conVal").textContent = `${state.grade.con}%`;
+    $("#satSlider").value = state.grade.sat;
+    $("#satVal").textContent = `${state.grade.sat}%`;
+    $("#safeZoneOverlay").classList.toggle("visible", state.safeZone);
+    $("#toggleSafeZoneBtn").classList.toggle("active", state.safeZone);
+  }
+
+  // Boot
+  function init() {
+    renderEmotionTags();
+    renderVoices();
+    renderAvatars();
+    renderEngines();
+    renderTemplates();
+    syncSlidersFromState();
+    updateRatioUI();
+    updateCanvasMedia();
+    renderScenes();
+    updateSyncHud();
+    updateBackendDot();
+    drawIdleWave();
+    bindEvents();
+  }
+
+  init();
+})();

@@ -1,5 +1,8 @@
 /* ==========================================================================
-   ReelCraft v2 Studio — Core Interactive Application (Flat Root)
+   ReelCraft v2.1 Studio — Core Interactive Application (Flat Root)
+   - Zero user-facing backend config (built-in internal pipeline via config.js)
+   - Unlimited narration length (supports 2, 5, 10+ min scripts & auto-chunking)
+   - Strict HD Output: Minimum 720p HD, Standard & Max 1080p Full HD
    ========================================================================== */
 (() => {
   "use strict";
@@ -8,10 +11,10 @@
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-  // Default studio state
   const createDefaultState = () => ({
     projectTitle: "Untitled Avatar Reel",
     ratio: "16:9",
+    quality: "1080p", // Strict default: 1080p Full HD (min allowed: 720p)
     safeZone: false,
     activeView: "studio",
     activeDock: "script",
@@ -35,8 +38,7 @@
     captions: true,
     captionStyle: "glass",
     captionPos: "bottom",
-    grade: { exp: 100, con: 104, sat: 100 },
-    backend: { ...CFG.defaultBackend }
+    grade: { exp: 100, con: 104, sat: 100 }
   });
 
   let state = loadState();
@@ -57,7 +59,18 @@
       const raw = localStorage.getItem(CFG.storageKey);
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
-      return { ...createDefaultState(), ...parsed, grade: { ...createDefaultState().grade, ...(parsed.grade || {}) }, backend: { ...CFG.defaultBackend, ...(parsed.backend || {}) } };
+      const merged = {
+        ...createDefaultState(),
+        ...parsed,
+        grade: { ...createDefaultState().grade, ...(parsed.grade || {}) }
+      };
+      // Enforce strict minimum HD floor (only 720p or 1080p allowed)
+      if (!CFG.qualities[merged.quality]) merged.quality = "1080p";
+      if (!CFG.ratios[merged.ratio]) merged.ratio = "16:9";
+      if (!Array.isArray(merged.scenes) || merged.scenes.length === 0) {
+        merged.scenes = JSON.parse(JSON.stringify(CFG.templates[0].scenes));
+      }
+      return merged;
     } catch {
       return createDefaultState();
     }
@@ -68,7 +81,8 @@
       localStorage.setItem(CFG.storageKey, JSON.stringify(state));
       $("#saveStateText").textContent = label;
     } catch {
-      // Ignore quota issues
+      // Ignore storage quota errors on very massive scripts
+      $("#saveStateText").textContent = "In-Memory";
     }
   }
 
@@ -84,31 +98,104 @@
   // Helpers
   const getActiveScene = () => state.scenes.find((s) => s.id === state.activeSceneId) || state.scenes[0];
 
+  function getActiveQuality() {
+    return CFG.qualities[state.quality] || CFG.qualities["1080p"];
+  }
+
+  function getActiveResolution(ratioId = state.ratio, qualityId = state.quality) {
+    const ratioObj = CFG.ratios[ratioId] || CFG.ratios["16:9"];
+    const qKey = CFG.qualities[qualityId] ? qualityId : "1080p";
+    return ratioObj.res[qKey];
+  }
+
+  function stripTags(text) {
+    return String(text || "").replace(/\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  function countWords(text) {
+    const clean = stripTags(text);
+    return clean ? clean.split(/\s+/).length : 0;
+  }
+
+  // Estimates natural speaking duration accurately for short reels OR 10+ minute long-form scripts
   function estimateSeconds(text) {
-    const clean = text.replace(/\[[^\]]+\]/g, "").trim();
-    if (!clean) return 4;
-    const words = clean.split(/\s+/).length;
-    return Math.max(4, Math.round((words / 2.45) / state.rate));
+    const words = countWords(text);
+    const pauseMatches = String(text || "").match(/\[pause\s+([\d.]+)s\]/gi) || [];
+    const extraPauses = pauseMatches.reduce((acc, tag) => {
+      const m = tag.match(/([\d.]+)/);
+      return acc + (m ? parseFloat(m[1]) : 0.5);
+    }, 0);
+    if (words === 0) return 4;
+    // ~148 WPM average cinematic narration pace adjusted by speaking rate
+    const rawSec = (words / 2.46) / Math.max(0.7, state.rate) + extraPauses;
+    return Math.max(4, Math.round(rawSec));
   }
 
   function formatTime(sec, withTenths = false) {
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    const tenths = Math.floor((sec % 1) * 10);
+    const safeSec = Math.max(0, Number(sec) || 0);
+    const totalWhole = Math.floor(safeSec);
+    const m = Math.floor(totalWhole / 60);
+    const s = totalWhole % 60;
+    const tenths = Math.floor((safeSec % 1) * 10);
     const mm = String(m).padStart(2, "0");
     const ss = String(s).padStart(2, "0");
     return withTenths ? `${mm}:${ss}.${tenths}` : `${mm}:${ss}`;
   }
 
   function totalDuration() {
-    return state.scenes.reduce((sum, s) => sum + (Number(s.duration) || 5), 0);
+    return state.scenes.reduce((sum, s) => sum + (Number(s.duration) || 4), 0);
   }
 
-  function stripTags(text) {
-    return text.replace(/\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
+  function estimateFileSizeMB(durationSec, qualityObj) {
+    const totalMbps = qualityObj.bitrateMbps + qualityObj.audioKbps / 1000;
+    const mb = (totalMbps * Math.max(1, durationSec)) / 8;
+    return mb < 1 ? "<1 MB" : `~${Math.round(mb)} MB`;
   }
 
-  // Stylized clean architectural studio avatar SVG (shown when no custom photo/video uploaded)
+  // Splits arbitrarily long scripts (2 min, 5 min, 10+ min) into clean GPU render chunks at sentence boundaries
+  function buildLongFormChunks() {
+    const targetWords = CFG.backend.chunkWordsTarget || 140;
+    const chunks = [];
+    let chunkIndex = 1;
+
+    state.scenes.forEach((sc, sceneIdx) => {
+      const rawText = String(sc.script || "").trim();
+      if (!rawText) return;
+      const sentences = rawText.split(/(?<=[.!?।])\s+/).filter(Boolean);
+      let currentBuf = [];
+      let currentWords = 0;
+
+      const flush = () => {
+        if (currentBuf.length === 0) return;
+        const text = currentBuf.join(" ");
+        chunks.push({
+          chunkIndex: chunkIndex++,
+          sceneId: sc.id,
+          sceneNumber: sceneIdx + 1,
+          sceneTitle: sc.title,
+          wordCount: countWords(text),
+          estSeconds: estimateSeconds(text),
+          text
+        });
+        currentBuf = [];
+        currentWords = 0;
+      };
+
+      for (const sent of sentences) {
+        const w = countWords(sent);
+        if (currentWords > 0 && currentWords + w > targetWords) {
+          flush();
+        }
+        currentBuf.push(sent);
+        currentWords += w;
+      }
+      flush();
+    });
+
+    return chunks;
+  }
+
+  // Clean architectural studio avatar SVG
   function buildStudioAvatarSVG(av) {
     const [c1, c2, accent] = av.palette;
     return `
@@ -125,37 +212,31 @@
         </defs>
         <rect width="640" height="420" fill="url(#bg_${av.id})"/>
         <rect width="640" height="420" fill="url(#rim_${av.id})"/>
-        <!-- Subtle studio light panel -->
         <rect x="46" y="42" width="110" height="220" rx="10" fill="#FFFFFF" fill-opacity="0.03" stroke="#FFFFFF" stroke-opacity="0.06"/>
         <rect x="492" y="64" width="96" height="190" rx="10" fill="${accent}" fill-opacity="0.06" stroke="${accent}" stroke-opacity="0.16"/>
-        <!-- Shoulders & Jacket -->
         <path d="M170 420 C180 326, 232 292, 320 292 C408 292, 460 326, 470 420 Z" fill="${av.shirt}"/>
         <path d="M286 294 L320 356 L354 294 Z" fill="#0B0E14" fill-opacity="0.55"/>
-        <!-- Neck -->
         <rect x="294" y="246" width="52" height="58" rx="22" fill="${av.skinTone}" filter="brightness(0.92)"/>
-        <!-- Head -->
         <ellipse cx="320" cy="186" rx="58" ry="72" fill="${av.skinTone}"/>
-        <!-- Hair silhouette -->
         <path d="M261 174 C260 116, 290 102, 322 104 C358 106, 381 124, 379 176 C370 144, 348 134, 318 134 C290 134, 272 146, 261 174 Z" fill="#151822"/>
-        <!-- Minimal studio facial landmarks -->
         <ellipse cx="298" cy="184" rx="4.5" ry="3.5" fill="#141821"/>
         <ellipse cx="342" cy="184" rx="4.5" ry="3.5" fill="#141821"/>
         <path d="M304 222 Q320 230 336 222" stroke="#5A372C" stroke-width="3" stroke-linecap="round" fill="none"/>
-        <!-- Studio key badge -->
-        <rect x="20" y="382" width="170" height="22" rx="6" fill="#080A0F" fill-opacity="0.65"/>
+        <rect x="20" y="382" width="188" height="22" rx="6" fill="#080A0F" fill-opacity="0.68"/>
         <text x="32" y="397" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="10">${av.name} · ${av.framing}</text>
       </svg>
     `;
   }
 
   // =========================================================================
-  // Render UI Sections
+  // UI Renderers
   // =========================================================================
   function renderEmotionTags() {
-    const bar = $("#emotionTagBar");
-    bar.innerHTML = CFG.emotionTags
+    const html = CFG.emotionTags
       .map((tag) => `<button type="button" class="tag-chip" data-tag="${tag}">${tag}</button>`)
       .join("");
+    $("#emotionTagBar").innerHTML = html;
+    $("#modalEmotionTagBar").innerHTML = html;
   }
 
   function renderVoices() {
@@ -215,6 +296,8 @@
             <div class="tpl-meta">
               <span>${tpl.ratio}</span>
               <span>·</span>
+              <span>${tpl.quality}</span>
+              <span>·</span>
               <span>${tpl.duration}</span>
               <span>·</span>
               <span>${tpl.scenes.length} Scenes</span>
@@ -250,7 +333,6 @@
       </button>
     `;
 
-    // Sync active scene form inputs
     const idx = state.scenes.findIndex((s) => s.id === active.id);
     $("#activeSceneLabel").textContent = `Scene ${idx + 1} of ${state.scenes.length}`;
     $("#sceneTitleInput").value = active.title;
@@ -263,10 +345,52 @@
 
   function updateScriptMetrics() {
     const active = getActiveScene();
-    const words = stripTags(active.script) ? stripTags(active.script).split(/\s+/).length : 0;
+    const words = countWords(active.script);
+    const chars = String(active.script || "").length;
     const total = totalDuration();
-    $("#scriptStatsBadge").textContent = `${words}w · ${formatTime(active.duration)}`;
+    const q = getActiveQuality();
+
+    $("#scriptStatsBadge").textContent = `${words.toLocaleString()} words · ${chars.toLocaleString()} chars`;
+    $("#scriptDurBadge").textContent = `Est. ${formatTime(active.duration)}`;
+    $("#modalScriptMetrics").textContent = `${words.toLocaleString()} words · ${chars.toLocaleString()} chars · Scene ${formatTime(active.duration)} · Total ${formatTime(total)}`;
     $("#specRuntime").textContent = formatTime(total);
+    $("#specFileSize").textContent = estimateFileSizeMB(total, q);
+  }
+
+  function updateQualityAndRatioUI() {
+    const rObj = CFG.ratios[state.ratio] || CFG.ratios["16:9"];
+    const qObj = getActiveQuality();
+    const dim = getActiveResolution(rObj.id, qObj.id);
+    const dim720 = getActiveResolution(rObj.id, "720p");
+    const dim1080 = getActiveResolution(rObj.id, "1080p");
+
+    $("#previewFrame").setAttribute("data-ratio", rObj.id);
+    $("#qualityBadgeTop").textContent = qObj.short;
+    $("#resolutionReadout").textContent = `${dim.width} × ${dim.height}`;
+    $("#specRes").textContent = `${dim.width}×${dim.height}`;
+    $("#specBitrate").textContent = `${qObj.bitrateMbps} Mbps · 30 fps`;
+    $("#stagePlatformLabel").textContent = `${rObj.platform} · ${qObj.label}`;
+    $("#safeZoneTag").textContent = `SAFE ZONE ${rObj.id}`;
+    $("#mobileRatioCycleBtn").textContent = `${rObj.id} · ${qObj.short}`;
+
+    // Export modal quality card dimensions
+    $("#q720ResLabel").textContent = `${dim720.width}×${dim720.height} · ${CFG.qualities["720p"].bitrateMbps} Mbps · Fast`;
+    $("#q1080ResLabel").textContent = `${dim1080.width}×${dim1080.height} · ${CFG.qualities["1080p"].bitrateMbps} Mbps · Master`;
+
+    $$("#ratioSwitcher .ratio-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.ratio === rObj.id);
+    });
+    $$("#inspectorQualityControl .seg-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.quality === qObj.id);
+    });
+    $$("#exportQualityCards .quality-option").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.quality === qObj.id);
+    });
+
+    updateScriptMetrics();
+    if ($("#exportModal").classList.contains("open")) {
+      refreshExportModal();
+    }
   }
 
   function updateCanvasMedia() {
@@ -307,27 +431,13 @@
     layer.style.filter = `brightness(${state.grade.exp}%) contrast(${state.grade.con}%) saturate(${state.grade.sat}%)`;
   }
 
-  function updateRatioUI() {
-    const r = CFG.ratios[state.ratio] || CFG.ratios["16:9"];
-    $("#previewFrame").setAttribute("data-ratio", r.id);
-    $("#resolutionReadout").textContent = `${r.width} × ${r.height}`;
-    $("#specRes").textContent = `${r.width}×${r.height}`;
-    $("#stagePlatformLabel").textContent = r.platform;
-    $("#safeZoneTag").textContent = `SAFE ZONE ${r.id}`;
-    $("#mobileRatioCycleBtn").textContent = `Ratio: ${r.id}`;
-
-    $$("#ratioSwitcher .ratio-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.ratio === r.id);
-    });
-  }
-
   function updateCanvasCaption() {
     const overlay = $("#captionOverlay");
     const pill = $("#captionText");
     const active = getActiveScene();
     const clean = stripTags(active.script);
-    const sentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
-    const previewLine = sentences[0] || "Write your scene narration to preview live captions.";
+    const sentences = clean.split(/(?<=[.!?।])\s+/).filter(Boolean);
+    const previewLine = sentences[0] || "Write your narration script to preview live captions.";
 
     overlay.classList.toggle("hidden", !state.captions);
     overlay.classList.remove("pos-top", "pos-middle", "pos-bottom");
@@ -353,12 +463,6 @@
     $("#timelineScrubber").value = pct;
   }
 
-  function updateBackendDot() {
-    const connected = Boolean(state.backend.baseUrl && state.backend.baseUrl.trim());
-    $("#backendDot").classList.toggle("offline", !connected);
-  }
-
-  // Switch active view & dock
   function setView(viewName, dockName = null) {
     state.activeView = viewName;
     $("#dashboardView").classList.toggle("active", viewName === "dashboard");
@@ -384,14 +488,11 @@
   }
 
   // =========================================================================
-  // Timeline Playback Engine (Live Scene & Subtitle Sync)
+  // Timeline Playback Engine
   // =========================================================================
   function togglePlayback() {
-    if (isPlaying) {
-      stopPlayback();
-    } else {
-      startPlayback();
-    }
+    if (isPlaying) stopPlayback();
+    else startPlayback();
   }
 
   function startPlayback() {
@@ -401,7 +502,6 @@
     $("#playIcon").innerHTML = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
     updateSyncHud();
 
-    // Play uploaded clone audio if present
     const audioEl = $("#cloneAudioPlayer");
     if (cloneAudioUrl && audioEl.src) {
       audioEl.currentTime = 0;
@@ -440,9 +540,8 @@
           state.activeSceneId = sc.id;
           renderScenes();
         }
-        // Kinetic sentence stepping inside scene
         const clean = stripTags(sc.script);
-        const parts = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
+        const parts = clean.split(/(?<=[.!?।])\s+/).filter(Boolean);
         if (parts.length > 0) {
           const progress = (currentSec - start) / Math.max(1, sc.duration);
           const lineIdx = Math.min(parts.length - 1, Math.floor(progress * parts.length));
@@ -455,18 +554,19 @@
   }
 
   // =========================================================================
-  // Web Speech API Instant Narration Preview
+  // Browser Speech Preview (Samples first ~600 chars smoothly for long scripts)
   // =========================================================================
   function previewSpeech() {
     if (!("speechSynthesis" in window)) {
-      showToast("Browser speech preview unavailable on this device.");
+      showToast("Browser voice preview unavailable on this device.");
       return;
     }
     window.speechSynthesis.cancel();
     const text = stripTags(getActiveScene().script);
     if (!text) return showToast("Add narration text first.");
 
-    const utter = new SpeechSynthesisUtterance(text);
+    const previewText = text.length > 600 ? text.slice(0, 600) + "..." : text;
+    const utter = new SpeechSynthesisUtterance(previewText);
     const voiceMeta = CFG.voices.find((v) => v.id === state.voiceId);
     if (voiceMeta) utter.lang = voiceMeta.lang;
     utter.rate = state.rate;
@@ -482,7 +582,7 @@
   }
 
   // =========================================================================
-  // Live Mic Voice Clone Recorder + Canvas Waveform Visualizer
+  // Live Mic Voice Clone Recorder + Canvas Waveform
   // =========================================================================
   function drawIdleWave() {
     const canvas = $("#waveCanvas");
@@ -510,7 +610,7 @@
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast("Microphone requires HTTPS or localhost.");
+      showToast("Microphone capture requires HTTPS.");
       return;
     }
 
@@ -567,20 +667,31 @@
   }
 
   // =========================================================================
-  // Export Job Payload & Backend Dispatch
+  // Internal HD Render Pipeline & Export Modal
   // =========================================================================
   function buildRenderPayload() {
-    const r = CFG.ratios[state.ratio];
+    const q = getActiveQuality();
+    const dim = getActiveResolution();
+    const chunks = buildLongFormChunks();
+    const totalSec = totalDuration();
+
     return {
       studio: CFG.appName,
       version: CFG.version,
       projectTitle: state.projectTitle,
       output: {
-        aspectRatio: r.id,
-        width: r.width,
-        height: r.height,
+        qualityTier: q.id,
+        minQualityEnforced: "720p",
+        maxQualitySupported: "1080p",
+        aspectRatio: state.ratio,
+        width: dim.width,
+        height: dim.height,
         fps: 30,
-        format: "mp4"
+        videoBitrateMbps: q.bitrateMbps,
+        audioBitrateKbps: q.audioKbps,
+        codec: q.codec,
+        format: "mp4",
+        estimatedDurationSec: totalSec
       },
       avatar: {
         presetId: customAvatarUrl ? "custom_upload" : state.avatarId,
@@ -610,8 +721,27 @@
         position: state.captionPos
       },
       colorGrade: state.grade,
-      scenes: state.scenes
+      longFormPipeline: {
+        unlimitedScript: true,
+        totalScenes: state.scenes.length,
+        totalWords: state.scenes.reduce((a, s) => a + countWords(s.script), 0),
+        totalRenderSegments: chunks.length,
+        segments: chunks
+      }
     };
+  }
+
+  function refreshExportModal() {
+    const q = getActiveQuality();
+    const dim = getActiveResolution();
+    const total = totalDuration();
+    const payload = buildRenderPayload();
+
+    $("#exportDurationVal").textContent = formatTime(total);
+    $("#exportChunksVal").textContent = `${payload.longFormPipeline.totalRenderSegments} segment(s)`;
+    $("#exportSummarySpec").textContent = `${state.ratio} · ${dim.width}×${dim.height} (${q.short})`;
+    $("#exportSizeVal").textContent = estimateFileSizeMB(total, q);
+    $("#payloadPreview").textContent = JSON.stringify(payload, null, 2);
   }
 
   async function dispatchRender() {
@@ -619,43 +749,46 @@
     const fill = $("#renderProgressFill");
     const pct = $("#renderPctText");
     const stage = $("#renderStageText");
+    const base = (CFG.backend.baseUrl || "").trim().replace(/\/+$/, "");
 
-    if (state.backend.baseUrl && state.backend.baseUrl.trim()) {
-      stage.textContent = "Dispatching job to configured GPU backend...";
-      fill.style.width = "35%";
-      pct.textContent = "35%";
+    if (base) {
+      stage.textContent = `Uploading ${payload.output.qualityTier} master job to ReelCraft Cloud...`;
+      fill.style.width = "30%";
+      pct.textContent = "30%";
       try {
-        const url = state.backend.baseUrl.replace(/\/+$/, "") + CFG.defaultBackend.renderEndpoint;
-        const headers = { "Content-Type": "application/json" };
-        if (state.backend.apiKey) headers["Authorization"] = `Bearer ${state.backend.apiKey}`;
-        const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
+        const res = await fetch(base + CFG.backend.renderEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         fill.style.width = "100%";
         pct.textContent = "100%";
-        stage.textContent = "Render job accepted by backend.";
-        showToast("Render job queued on backend.");
+        stage.textContent = `Render queued (${payload.output.width}×${payload.output.height} ${payload.output.qualityTier}).`;
+        showToast("HD render started on ReelCraft server.");
       } catch (err) {
         fill.style.width = "0%";
         pct.textContent = "ERR";
-        stage.textContent = `Backend unreachable (${err.message}). Download JSON package instead.`;
+        stage.textContent = `Render server unreachable (${err.message}).`;
       }
       return;
     }
 
-    // Simulated local studio preflight when running purely static on GitHub Pages
+    // Preflight simulation until internal backend URL is attached in config.js
+    const segs = payload.longFormPipeline.totalRenderSegments;
     const steps = [
-      [25, "Validating scene timings & delivery tags..."],
-      [55, "Packaging voice clone & lip-sync parameters..."],
-      [85, "Locking aspect-ratio framing & subtitle track..."],
-      [100, "Job package ready — connect GPU backend or download JSON."]
+      [25, `Segmenting unlimited script into ${segs} seamless lip-sync chunk(s)...`],
+      [55, `Locking ${payload.output.width}×${payload.output.height} (${payload.output.qualityTier} · ${payload.output.videoBitrateMbps} Mbps)...`],
+      [85, "Packaging voice clone & facial lighting profile..."],
+      [100, "HD render package verified — ready for built-in backend deployment."]
     ];
     for (const [p, text] of steps) {
       fill.style.width = `${p}%`;
       pct.textContent = `${p}%`;
       stage.textContent = text;
-      await new Promise((r) => setTimeout(r, 380));
+      await new Promise((r) => setTimeout(r, 360));
     }
-    showToast("Studio job package verified.");
+    showToast("HD render manifest ready.");
   }
 
   function downloadPayloadJson() {
@@ -663,17 +796,50 @@
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${state.projectTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "reelcraft"}-job.json`;
+    a.download = `${state.projectTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "reelcraft"}-${state.quality}-job.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    showToast("Downloaded ReelCraft job JSON.");
+    showToast("Downloaded HD render job spec.");
+  }
+
+  // =========================================================================
+  // Script Sync Helper (Dock Textarea <-> Fullscreen Modal Textarea)
+  // =========================================================================
+  function handleScriptTextChange(newValue, source) {
+    const sc = getActiveScene();
+    sc.script = newValue;
+    sc.duration = estimateSeconds(sc.script);
+
+    if (source !== "dock") $("#scriptTextarea").value = newValue;
+    if (source !== "modal") $("#fullscreenScriptTextarea").value = newValue;
+
+    updateScriptMetrics();
+    updateCanvasCaption();
+    updateTimecodeUI();
+
+    const card = $(`.scene-card[data-scene="${sc.id}"]`);
+    if (card) {
+      card.querySelector(".scene-dur").textContent = formatTime(sc.duration);
+      card.querySelector(".scene-snippet").textContent = stripTags(sc.script) || "Empty script...";
+    }
+    saveState();
+  }
+
+  function insertTagIntoTextarea(ta, tagText, source) {
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const tag = tagText + " ";
+    const updated = ta.value.slice(0, start) + tag + ta.value.slice(end);
+    ta.value = updated;
+    ta.focus();
+    ta.setSelectionRange(start + tag.length, start + tag.length);
+    handleScriptTextChange(updated, source);
   }
 
   // =========================================================================
   // Event Binding
   // =========================================================================
   function bindEvents() {
-    // Project Title
     $("#projectTitleInput").value = state.projectTitle;
     $("#projectTitleInput").addEventListener("input", (e) => {
       state.projectTitle = e.target.value;
@@ -699,32 +865,43 @@
       stopPlayback();
       state.projectTitle = tpl.title;
       state.ratio = tpl.ratio;
+      state.quality = tpl.quality || "1080p";
       state.scenes = JSON.parse(JSON.stringify(tpl.scenes));
       state.activeSceneId = state.scenes[0].id;
       currentSec = 0;
       $("#projectTitleInput").value = state.projectTitle;
-      updateRatioUI();
+      updateQualityAndRatioUI();
       renderScenes();
       setView("studio", "script");
       saveState();
       showToast(`Loaded "${tpl.title}"`);
     });
 
-    // Ratio Switcher (Desktop + Mobile cycle button)
+    // Ratio Switcher
     $("#ratioSwitcher").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-ratio]");
       if (!btn) return;
       state.ratio = btn.dataset.ratio;
-      updateRatioUI();
+      updateQualityAndRatioUI();
       saveState();
     });
     $("#mobileRatioCycleBtn").addEventListener("click", () => {
       const keys = Object.keys(CFG.ratios);
-      const next = keys[(keys.indexOf(state.ratio) + 1) % keys.length];
-      state.ratio = next;
-      updateRatioUI();
+      state.ratio = keys[(keys.indexOf(state.ratio) + 1) % keys.length];
+      updateQualityAndRatioUI();
       saveState();
     });
+
+    // Quality Switchers (Inspector + Export Modal)
+    const handleQualityClick = (e) => {
+      const btn = e.target.closest("[data-quality]");
+      if (!btn || !CFG.qualities[btn.dataset.quality]) return;
+      state.quality = btn.dataset.quality;
+      updateQualityAndRatioUI();
+      saveState();
+    };
+    $("#inspectorQualityControl").addEventListener("click", handleQualityClick);
+    $("#exportQualityCards").addEventListener("click", handleQualityClick);
 
     // Safe Zone Guides Toggle
     $("#toggleSafeZoneBtn").addEventListener("click", () => {
@@ -734,7 +911,7 @@
       saveState();
     });
 
-    // Script Inputs & Tags
+    // Script Inputs & Unlimited Fullscreen Modal
     $("#sceneTitleInput").addEventListener("input", (e) => {
       const sc = getActiveScene();
       sc.title = e.target.value;
@@ -742,32 +919,28 @@
       saveState();
     });
     $("#scriptTextarea").addEventListener("input", (e) => {
+      handleScriptTextChange(e.target.value, "dock");
+    });
+    $("#fullscreenScriptTextarea").addEventListener("input", (e) => {
+      handleScriptTextChange(e.target.value, "modal");
+    });
+
+    $("#expandScriptBtn").addEventListener("click", () => {
       const sc = getActiveScene();
-      sc.script = e.target.value;
-      sc.duration = estimateSeconds(sc.script);
+      $("#scriptModalTitle").textContent = `Long-Form Script — ${sc.title || "Active Scene"}`;
+      $("#fullscreenScriptTextarea").value = sc.script;
       updateScriptMetrics();
-      updateCanvasCaption();
-      updateTimecodeUI();
-      // Update active card snippet cleanly without losing textarea focus
-      const card = $(`.scene-card[data-scene="${sc.id}"]`);
-      if (card) {
-        card.querySelector(".scene-dur").textContent = formatTime(sc.duration);
-        card.querySelector(".scene-snippet").textContent = stripTags(sc.script) || "Empty script...";
-      }
-      saveState();
+      $("#scriptModal").classList.add("open");
+      $("#fullscreenScriptTextarea").focus();
     });
 
     $("#emotionTagBar").addEventListener("click", (e) => {
       const chip = e.target.closest("[data-tag]");
-      if (!chip) return;
-      const ta = $("#scriptTextarea");
-      const start = ta.selectionStart;
-      const end = ta.selectionEnd;
-      const tag = chip.dataset.tag + " ";
-      ta.value = ta.value.slice(0, start) + tag + ta.value.slice(end);
-      ta.focus();
-      ta.setSelectionRange(start + tag.length, start + tag.length);
-      ta.dispatchEvent(new Event("input"));
+      if (chip) insertTagIntoTextarea($("#scriptTextarea"), chip.dataset.tag, "dock");
+    });
+    $("#modalEmotionTagBar").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-tag]");
+      if (chip) insertTagIntoTextarea($("#fullscreenScriptTextarea"), chip.dataset.tag, "modal");
     });
 
     $("#previewSpeechBtn").addEventListener("click", previewSpeech);
@@ -780,8 +953,8 @@
     $("#rateSlider").addEventListener("input", (e) => {
       state.rate = Number(e.target.value);
       $("#rateVal").textContent = `${state.rate.toFixed(2)}x`;
-      getActiveScene().duration = estimateSeconds(getActiveScene().script);
-      updateScriptMetrics();
+      state.scenes.forEach((s) => { s.duration = estimateSeconds(s.script); });
+      renderScenes();
       saveState();
     });
     $("#pitchSlider").addEventListener("input", (e) => {
@@ -905,7 +1078,7 @@
       saveState();
     });
 
-    // Inspector: Captions & Real-Time Color Grade
+    // Inspector: Captions & Color Grade
     $("#captionsToggle").addEventListener("change", (e) => {
       state.captions = e.target.checked;
       updateCanvasCaption();
@@ -1024,23 +1197,12 @@
       }
     });
 
-    // Modals (API Hub & Export)
-    const openApiModal = () => {
-      $("#backendUrlInput").value = state.backend.baseUrl || "";
-      $("#backendKeyInput").value = state.backend.apiKey || "";
-      $("#apiModal").classList.add("open");
-    };
-    $("#openApiModalBtn").addEventListener("click", openApiModal);
-    $("#railApiBtn").addEventListener("click", openApiModal);
-
+    // Export Modal & Generic Modal Close
     $("#openExportModalBtn").addEventListener("click", () => {
-      const r = CFG.ratios[state.ratio];
-      const eng = CFG.engines.find((e) => e.id === state.engineId);
-      $("#exportSummarySpec").textContent = `${r.id} · ${r.width}×${r.height} · ${eng.name}`;
-      $("#payloadPreview").textContent = JSON.stringify(buildRenderPayload(), null, 2);
+      refreshExportModal();
       $("#renderProgressFill").style.width = "0%";
       $("#renderPctText").textContent = "0%";
-      $("#renderStageText").textContent = "Ready to dispatch job payload";
+      $("#renderStageText").textContent = "Ready to render HD master";
       $("#exportModal").classList.add("open");
     });
 
@@ -1054,30 +1216,6 @@
       bg.addEventListener("click", (e) => {
         if (e.target === bg) bg.classList.remove("open");
       });
-    });
-
-    $("#saveBackendBtn").addEventListener("click", () => {
-      state.backend.baseUrl = $("#backendUrlInput").value.trim();
-      state.backend.apiKey = $("#backendKeyInput").value.trim();
-      updateBackendDot();
-      saveState();
-      $("#apiModal").classList.remove("open");
-      showToast("Backend endpoint saved.");
-    });
-
-    $("#testBackendBtn").addEventListener("click", async () => {
-      const base = $("#backendUrlInput").value.trim().replace(/\/+$/, "");
-      if (!base) {
-        $("#apiTestStatus").textContent = "Enter URL first";
-        return;
-      }
-      $("#apiTestStatus").textContent = "Checking...";
-      try {
-        const res = await fetch(base + CFG.defaultBackend.healthEndpoint);
-        $("#apiTestStatus").textContent = res.ok ? "Connected (200 OK)" : `HTTP ${res.status}`;
-      } catch {
-        $("#apiTestStatus").textContent = "Unreachable / CORS blocked";
-      }
     });
 
     $("#startRenderBtn").addEventListener("click", dispatchRender);
@@ -1124,11 +1262,10 @@
     renderEngines();
     renderTemplates();
     syncSlidersFromState();
-    updateRatioUI();
+    updateQualityAndRatioUI();
     updateCanvasMedia();
     renderScenes();
     updateSyncHud();
-    updateBackendDot();
     drawIdleWave();
     bindEvents();
   }

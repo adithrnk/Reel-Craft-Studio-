@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ReelCraft Studio — AI Avatar, Voice Cloning &amp; Lip-Sync</title>
-  <meta name="description" content="ReelCraft v2 Studio — Professional AI Avatar, Voice Cloning, Lip-Sync, and Multi-Ratio Video Workspace." />
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="description" content="ReelCraft Studio — Professional AI Avatar, Voice Cloning, Lip-Sync, Unlimited Long-Form Scripts, and Full HD 1080p Video Workspace." />
+  <!-- Inline Bespoke Geometric Favicon (Zero external image dependency) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='4' x2='32' y2='32' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%23818CF8'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='32' height='32' rx='9' fill='%230B0E17' stroke='url(%23g)' stroke-width='2'/%3E%3Cpath d='M11 10H19.5C22.5 10 24.5 11.8 24.5 14.5C24.5 16.9 22.9 18.6 20.4 19L25.2 26H21.1L16.8 19.3H14.2V26H11V10Z' fill='%23F8FAFC'/%3E%3Cpath d='M14.2 12.8V16.6H19C20.4 16.6 21.3 15.8 21.3 14.7C21.3 13.6 20.4 12.8 19 12.8H14.2Z' fill='%230B0E17'/%3E%3Crect x='26.5' y='10' width='2.5' height='16' rx='1.25' fill='url(%23g)'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -13,17 +14,41 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- TOP BAR -->
+    <!-- TOP BAR (Clean Studio Header — Zero User Backend Buttons) -->
     <header class="topbar">
       <div class="topbar-left">
         <a href="#studio" class="brand-link" id="brandHomeBtn" title="ReelCraft Studio">
-          <img src="./logo.svg" alt="ReelCraft v2" class="brand-logo-img" />
+          <!-- Original Bespoke Architectural Cinema-Shutter 'RC' Monogram (Inline SVG) -->
+          <svg class="brand-mark-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="rcBladeGrad" x1="4" y1="3" x2="33" y2="33" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#A5B4FC" />
+                <stop offset="55%" stop-color="#6366F1" />
+                <stop offset="100%" stop-color="#34D399" />
+              </linearGradient>
+              <linearGradient id="rcFrameBg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#171C2B" />
+                <stop offset="100%" stop-color="#0B0E16" />
+              </linearGradient>
+            </defs>
+            <rect x="1.5" y="1.5" width="33" height="33" rx="9" fill="url(#rcFrameBg)" stroke="url(#rcBladeGrad)" stroke-width="1.6" />
+            <!-- Dual cinema gate bars + geometric play-cut R -->
+            <path d="M9.5 10.5H18.4C21.6 10.5 23.6 12.2 23.6 14.9C23.6 17.2 22.1 18.8 19.6 19.3L24.2 25.5H20.3L16.1 19.6H12.8V25.5H9.5V10.5Z" fill="#F8FAFC" />
+            <path d="M12.8 13.2V16.9H17.9C19.4 16.9 20.3 16.1 20.3 15.05C20.3 14 19.4 13.2 17.9 13.2H12.8Z" fill="#0E121D" />
+            <!-- Precision timecode accent pulse bar -->
+            <rect x="26" y="10.5" width="2.6" height="9.5" rx="1.3" fill="url(#rcBladeGrad)" />
+            <rect x="26" y="21.8" width="2.6" height="3.7" rx="1.3" fill="#34D399" />
+          </svg>
+          <span class="brand-wordmark">
+            <span class="brand-name">ReelCraft</span>
+            <span class="brand-ver">STUDIO</span>
+          </span>
         </a>
         <div class="divider-v"></div>
         <div class="project-title-wrap">
           <input type="text" id="projectTitleInput" class="project-title-input" value="Untitled Avatar Reel" aria-label="Project title" />
           <span class="save-badge" id="saveBadge">
-            <span class="status-dot" id="backendDot"></span>
+            <span class="status-dot"></span>
             <span id="saveStateText">Saved</span>
           </span>
         </div>
@@ -36,7 +61,10 @@
           <button type="button" class="ratio-btn" data-ratio="1:1">1:1</button>
           <button type="button" class="ratio-btn" data-ratio="4:5">4:5</button>
         </div>
-        <span class="res-pill" id="resolutionReadout">1920 × 1080</span>
+        <span class="res-pill">
+          <span class="hd-tag" id="qualityBadgeTop">1080p</span>
+          <span id="resolutionReadout">1920 × 1080</span>
+        </span>
       </div>
 
       <div class="topbar-right">
@@ -44,27 +72,23 @@
           <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 3v18M16 3v18M3 8h18M3 16h18"/></svg>
           <span>Guides</span>
         </button>
-        <button type="button" class="btn btn-secondary" id="openApiModalBtn" title="Connect Backend Endpoint">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-          <span>Backend</span>
-        </button>
         <button type="button" class="btn btn-primary" id="openExportModalBtn">
           <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Generate</span>
+          <span>Export HD</span>
         </button>
       </div>
     </header>
 
     <!-- MAIN BODY -->
     <div class="workspace-body">
-      <!-- LEFT ICON RAIL -->
+      <!-- LEFT ICON RAIL (Pure Creative Workflow — Zero API/Backend Button) -->
       <nav class="nav-rail" aria-label="Studio Navigation">
         <div class="rail-group">
           <button type="button" class="rail-btn" data-view="dashboard" title="Templates &amp; Projects">
             <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             <span>Home</span>
           </button>
-          <button type="button" class="rail-btn active" data-view="studio" data-dock="script" title="Script &amp; Narration">
+          <button type="button" class="rail-btn active" data-view="studio" data-dock="script" title="Unlimited Script &amp; Narration">
             <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
             <span>Script</span>
           </button>
@@ -81,13 +105,6 @@
             <span>Voice</span>
           </button>
         </div>
-
-        <div class="rail-group">
-          <button type="button" class="rail-btn" id="railApiBtn" title="API &amp; Engine Settings">
-            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span>API</span>
-          </button>
-        </div>
       </nav>
 
       <!-- VIEW 1: DASHBOARD / TEMPLATES -->
@@ -96,8 +113,8 @@
           <div class="dash-container">
             <div class="dash-hero">
               <div>
-                <h1 class="dash-title">ReelCraft v2 Production Studio</h1>
-                <p class="dash-sub">Select a multi-ratio blueprint or jump straight into your active timeline.</p>
+                <h1 class="dash-title">ReelCraft Production Studio</h1>
+                <p class="dash-sub">Unlimited narration length (2 to 10+ minutes) with native 720p HD &amp; 1080p Full HD master rendering.</p>
               </div>
               <button type="button" class="btn btn-primary" id="dashResumeBtn">Resume Active Studio</button>
             </div>
@@ -117,11 +134,11 @@
           <aside class="left-dock mobile-active" id="leftDock">
             <div class="dock-header">
               <span class="dock-title" id="leftDockTitle">Script &amp; Delivery</span>
-              <span class="mono-val" id="scriptStatsBadge">0w · 00:00</span>
+              <span class="unlimited-pill">Unlimited</span>
             </div>
 
             <div class="dock-scroll">
-              <!-- PANEL A: SCRIPT -->
+              <!-- PANEL A: UNLIMITED SCRIPT -->
               <div class="dock-panel active" id="dock-script">
                 <div class="field-group">
                   <div class="field-label">
@@ -134,12 +151,23 @@
                 <div class="field-group">
                   <div class="field-label">
                     <span>Narration Script</span>
-                    <button type="button" class="btn btn-ghost btn-sm" id="previewSpeechBtn">
-                      <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                      <span>Test Voice</span>
-                    </button>
+                    <div class="field-actions">
+                      <button type="button" class="btn btn-ghost btn-sm" id="expandScriptBtn" title="Open Fullscreen Long-Form Script Editor">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        <span>Expand</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-sm" id="previewSpeechBtn">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        <span>Test</span>
+                      </button>
+                    </div>
                   </div>
-                  <textarea id="scriptTextarea" class="textarea" placeholder="Write dialogue or narration. Insert bracket tags for tone and pauses..."></textarea>
+                  <!-- Strictly NO maxlength — supports 2 min, 5 min, 10+ min unlimited long-form scripts -->
+                  <textarea id="scriptTextarea" class="textarea" spellcheck="true" placeholder="Write unlimited narration—short hooks or full 10+ minute stories. Insert delivery tags below for tone and pauses..."></textarea>
+                  <div class="script-footer-meta">
+                    <span id="scriptStatsBadge">0 words · 0 chars</span>
+                    <span id="scriptDurBadge">Est. 00:00</span>
+                  </div>
                 </div>
 
                 <div class="field-group">
@@ -152,13 +180,13 @@
                   <select id="voiceSelect" class="select"></select>
 
                   <div class="field-group" style="margin-top:8px;">
-                    <div class="field-label"><span>Speaking Rate</span><span class="mono-val" id="rateVal">1.00x</span></div>
-                    <input type="range" id="rateSlider" min="0.7" max="1.35" step="0.05" value="1.0" />
+                    <div class="field-label"><span>Speaking Rate</span><span class="mono-val" id="rateVal">0.96x</span></div>
+                    <input type="range" id="rateSlider" min="0.7" max="1.35" step="0.05" value="0.96" />
                   </div>
 
                   <div class="field-group" style="margin-top:6px;">
-                    <div class="field-label"><span>Voice Pitch</span><span class="mono-val" id="pitchVal">1.00</span></div>
-                    <input type="range" id="pitchSlider" min="0.75" max="1.25" step="0.05" value="1.0" />
+                    <div class="field-label"><span>Voice Pitch</span><span class="mono-val" id="pitchVal">0.95</span></div>
+                    <input type="range" id="pitchSlider" min="0.75" max="1.25" step="0.05" value="0.95" />
                   </div>
                 </div>
               </div>
@@ -305,7 +333,7 @@
               <div class="preview-frame" id="previewFrame" data-ratio="16:9">
                 <div class="sync-hud" id="syncHud">
                   <div class="sync-bars"><span></span><span></span><span></span><span></span></div>
-                  <span id="syncHudLabel">SYNC READY · 0ms</span>
+                  <span id="syncHudLabel">PRECISION · 0ms</span>
                 </div>
 
                 <div class="preview-media-layer" id="previewMediaLayer">
@@ -334,7 +362,7 @@
             <button type="button" class="mobile-tab-btn" data-mtab="avatars">Avatar</button>
             <button type="button" class="mobile-tab-btn" data-mtab="lipsync">Lip-Sync</button>
             <button type="button" class="mobile-tab-btn" data-mtab="voice">Voice Clone</button>
-            <button type="button" class="mobile-tab-btn" data-mtab="inspector">Look &amp; Subtitles</button>
+            <button type="button" class="mobile-tab-btn" data-mtab="inspector">Quality &amp; Look</button>
             <button type="button" class="mobile-tab-btn" data-mtab="timeline">Timeline</button>
           </div>
 
@@ -346,6 +374,22 @@
             </div>
 
             <div class="dock-scroll">
+              <!-- OUTPUT QUALITY SELECTOR (Min 720p HD / Standard & Max 1080p Full HD) -->
+              <div class="card field-group">
+                <div class="section-label">
+                  <span>Video Export Quality</span>
+                  <span class="mono-val">Min 720p</span>
+                </div>
+                <div class="seg-control" id="inspectorQualityControl">
+                  <button type="button" class="seg-btn" data-quality="720p">720p HD</button>
+                  <button type="button" class="seg-btn active" data-quality="1080p">1080p Full HD</button>
+                </div>
+                <div class="field-label" style="margin-top:6px;"><span>Output Resolution</span><span class="mono-val" id="specRes">1920×1080</span></div>
+                <div class="field-label"><span>Video Bitrate</span><span class="mono-val" id="specBitrate">10 Mbps · 30 fps</span></div>
+                <div class="field-label"><span>Total Runtime</span><span class="mono-val" id="specRuntime">01:40</span></div>
+                <div class="field-label"><span>Est. File Size</span><span class="mono-val" id="specFileSize">~127 MB</span></div>
+              </div>
+
               <div class="card field-group">
                 <div class="section-label"><span>Stylized Captions</span></div>
                 <div class="toggle-row">
@@ -393,14 +437,6 @@
                   <input type="range" id="satSlider" min="60" max="140" step="1" value="100" />
                 </div>
               </div>
-
-              <div class="card field-group">
-                <div class="section-label"><span>Output Spec</span></div>
-                <div class="field-label"><span>Resolution</span><span class="mono-val" id="specRes">1920×1080</span></div>
-                <div class="field-label"><span>Frame Rate</span><span class="mono-val">30 fps (CFR)</span></div>
-                <div class="field-label"><span>Audio Master</span><span class="mono-val">48 kHz · -14 LUFS</span></div>
-                <div class="field-label"><span>Total Runtime</span><span class="mono-val" id="specRuntime">01:35</span></div>
-              </div>
             </div>
           </aside>
 
@@ -411,11 +447,11 @@
                 <button type="button" class="play-btn" id="playPauseBtn" aria-label="Play or Pause">
                   <svg class="icon icon-sm" id="playIcon" viewBox="0 0 24 24" style="fill:currentColor;"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 </button>
-                <span class="timecode" id="timecodeDisplay">00:00.0 / 01:35.0</span>
+                <span class="timecode" id="timecodeDisplay">00:00.0 / 01:40.0</span>
               </div>
 
               <div class="scrubber-wrap">
-                <input type="range" id="timelineScrubber" min="0" max="100" step="0.5" value="0" aria-label="Timeline scrubber" />
+                <input type="range" id="timelineScrubber" min="0" max="100" step="0.2" value="0" aria-label="Timeline scrubber" />
               </div>
 
               <div class="transport-right">
@@ -431,63 +467,87 @@
     </div>
   </div>
 
-  <!-- MODAL: BACKEND / API HUB -->
-  <div class="modal-backdrop" id="apiModal">
-    <div class="modal-card">
+  <!-- MODAL: FULLSCREEN UNLIMITED LONG-FORM SCRIPT EDITOR -->
+  <div class="modal-backdrop" id="scriptModal">
+    <div class="modal-card modal-wide">
       <div class="modal-header">
-        <span class="modal-title">Backend Engine Connection</span>
-        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="apiModal">Close</button>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="modal-title" id="scriptModalTitle">Long-Form Script Editor</span>
+          <span class="unlimited-pill">Unlimited Words</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="scriptModal">Done</button>
       </div>
       <div class="modal-body">
-        <p style="color:var(--text-secondary); font-size:12.5px;">
-          GitHub Pages hosts this studio frontend statically. Connect your Python FastAPI, Colab + Cloudflare Tunnel, RunPod, or HeyGen proxy endpoint below to trigger live GPU rendering directly from ReelCraft.
-        </p>
-        <div class="field-group">
-          <div class="field-label"><span>Backend Base URL</span></div>
-          <input type="url" id="backendUrlInput" class="input" placeholder="https://your-gpu-server.trycloudflare.com" />
-        </div>
-        <div class="field-group">
-          <div class="field-label"><span>API Key / Bearer Token (Optional)</span></div>
-          <input type="password" id="backendKeyInput" class="input" placeholder="rc_live_..." />
-        </div>
-        <div class="field-group">
-          <div class="field-label"><span>Connection Status</span><span class="mono-val" id="apiTestStatus">Not tested</span></div>
-        </div>
+        <div class="tag-bar" id="modalEmotionTagBar"></div>
+        <!-- Strictly NO maxlength — comfortable distraction-free writing for 2–10+ minute videos -->
+        <textarea id="fullscreenScriptTextarea" class="fullscreen-textarea" spellcheck="true" placeholder="Write or paste your complete multi-minute narration script here with zero character limits..."></textarea>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="testBackendBtn">Test /health</button>
-        <button type="button" class="btn btn-primary" id="saveBackendBtn">Save Endpoint</button>
+        <span class="mono-val" id="modalScriptMetrics">0 words · 0 chars · Est. 00:00</span>
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="scriptModal">Save &amp; Return to Studio</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: GENERATE / EXPORT -->
+  <!-- MODAL: HD VIDEO EXPORT / RENDER -->
   <div class="modal-backdrop" id="exportModal">
     <div class="modal-card">
       <div class="modal-header">
-        <span class="modal-title">Render &amp; Export Studio Package</span>
+        <span class="modal-title">Export Studio Master Video</span>
         <button type="button" class="btn btn-ghost btn-sm" data-close-modal="exportModal">Close</button>
       </div>
       <div class="modal-body">
+        <div class="field-group">
+          <div class="section-label"><span>Select Output Quality (720p Min · 1080p Max)</span></div>
+          <div class="quality-card-grid" id="exportQualityCards">
+            <button type="button" class="quality-option" data-quality="720p">
+              <span class="quality-title">720p HD</span>
+              <span class="quality-sub" id="q720ResLabel">1280×720 · 5.5 Mbps · Fast</span>
+            </button>
+            <button type="button" class="quality-option active" data-quality="1080p">
+              <span class="quality-title">1080p Full HD</span>
+              <span class="quality-sub" id="q1080ResLabel">1920×1080 · 10 Mbps · Master</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-tile">
+            <span class="spec-tile-label">Total Duration</span>
+            <span class="spec-tile-val" id="exportDurationVal">01:40</span>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-tile-label">Auto Render Segments</span>
+            <span class="spec-tile-val" id="exportChunksVal">3 segments</span>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-tile-label">Target Resolution</span>
+            <span class="spec-tile-val" id="exportSummarySpec">16:9 · 1920×1080</span>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-tile-label">Est. MP4 Size</span>
+            <span class="spec-tile-val" id="exportSizeVal">~127 MB</span>
+          </div>
+        </div>
+
         <div class="card field-group">
-          <div class="field-label"><span>Target Output</span><span class="mono-val" id="exportSummarySpec">16:9 · 1920×1080 · InfiniteTalk HD</span></div>
-          <div class="progress-track" style="margin-top:8px;">
+          <div class="progress-track">
             <div class="progress-fill" id="renderProgressFill"></div>
           </div>
-          <div class="field-label" style="margin-top:4px;">
-            <span id="renderStageText">Ready to dispatch job payload</span>
+          <div class="field-label" style="margin-top:6px;">
+            <span id="renderStageText">Ready to render HD master</span>
             <span class="mono-val" id="renderPctText">0%</span>
           </div>
         </div>
 
         <div class="field-group">
-          <div class="section-label"><span>Structured Render Payload (JSON)</span></div>
+          <div class="section-label"><span>Render Pipeline Manifest</span></div>
           <pre class="code-preview" id="payloadPreview"></pre>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="downloadJsonBtn">Download Job JSON</button>
-        <button type="button" class="btn btn-primary" id="startRenderBtn">Dispatch Render</button>
+        <button type="button" class="btn btn-secondary" id="downloadJsonBtn">Save Job Spec</button>
+        <button type="button" class="btn btn-primary" id="startRenderBtn">Render HD Video</button>
       </div>
     </div>
   </div>

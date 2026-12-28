@@ -1,20 +1,21 @@
-# ReelCraft v2 Studio (Flat-Root Build)
+# ReelCraft v2.1 Studio (Flat-Root Build)
 
-Zero subfolders. Unzip and upload all files straight into your GitHub repository root for instant GitHub Pages deployment.
+Zero subfolders, zero external image dependencies. Unzip and replace all files directly in your GitHub repository root.
 
-## Files Included (All Flat at Root)
-- `index.html` — Main studio workspace shell
-- `styles.css` — Dark studio UI/UX stylesheet (Desktop, iPad, iPhone responsive)
-- `config.js` — Aspect ratios, avatars, voices, lip-sync engines & templates
-- `app.js` — Interactive studio logic, voice preview, mic recorder, custom avatar upload, timeline playback & backend dispatcher
-- `logo.svg` — Minimal geometric ReelCraft v2 wordmark
-- `favicon.svg` — Minimal geometric browser icon
+## What's New in v2.1
+- **Original Inline SVG Brand Mark & Favicon:** Embedded directly inside `index.html`—no external logo image files that can break or misalign.
+- **Zero User-Facing Backend Buttons:** Removed the Backend button and API modal completely. Backend integration lives privately inside `config.js` (`backend.baseUrl`) so end users never have to configure servers.
+- **Unlimited Long-Form Script Engine:** Zero character or word caps. Includes a distraction-free **Expand** fullscreen editor and automatic sentence-boundary render chunking for 2, 5, and 10+ minute videos.
+- **Strict HD Video Export Quality (720p Min · 1080p Max):** Default 1080p Full HD master output with 720p HD minimum floor across all ratios (`16:9`, `9:16`, `1:1`, `4:5`), live bitrate & file-size estimation.
 
-## Deploy to GitHub Pages
-1. Unzip `reelcraft-v2-root.zip`.
-2. Open your GitHub repository -> **Add file** -> **Upload files**.
-3. Select all files inside and click **Commit changes** (no folders needed).
-4. Go to **Settings** -> **Pages** -> Branch: `main` (`/root`) -> **Save**.
+## Flat Root Files (5 files)
+- `index.html`
+- `styles.css`
+- `config.js`
+- `app.js`
+- `README.md`
 
-## Connecting a Python / GPU Backend
-Click **Backend** in the top bar and paste your FastAPI / Colab Cloudflare Tunnel / RunPod URL. ReelCraft sends the full structured render JSON payload to `/api/v2/render` and checks `/health`.
+## Replace in GitHub Pages
+1. Delete old `logo.svg` and `favicon.svg` from your repo root (no longer needed).
+2. Unzip `reelcraft-v2-root-v2.zip` and upload all 5 files straight into the repository root (`Commit changes`).
+3. Hard refresh your live GitHub Pages URL.

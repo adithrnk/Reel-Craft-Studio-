@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060911" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ReelCraft v2 — Autonomous AI Avatar &amp; Voice Video Studio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="6" y="2.5" width="12" height="19" rx="3" />
+          <circle cx="12" cy="10" r="2.5" />
+          <path d="M8.5 16.5c.6-2 1.9-3 3.5-3s2.9 1 3.5 3" stroke-linecap="round" />
+          <path d="M2.5 9.5v5M21.5 9.5v5" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>ReelCraft <span class="badge-v2">v2 Agent</span></h1>
+        <p>Avatar Lip-Sync • 3–4s Voice Clone • Multi-Ratio Studio</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="statusPill" class="status-pill status-demo" type="button" title="Connection Status">
+        <span class="status-dot"></span>
+        <span id="statusText">Preview Mode</span>
+      </button>
+
+      <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="Studio Settings" title="Backend & API Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+
+      <button id="authBtn" class="btn-outline" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        <span id="authBtnText">Sign In</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Agent Studio Controls -->
+    <section class="builder-column">
+
+      <!-- Autonomous Agent Mode Banner -->
+      <div class="agent-banner glass">
+        <div class="agent-info">
+          <div class="agent-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2L14.8 8.5L21.5 9.3L16.4 13.8L17.9 20.5L12 17L6.1 20.5L7.6 13.8L2.5 9.3L9.2 8.5L12 2Z" />
+            </svg>
+          </div>
+          <div>
+            <strong>Auto-Director Agent Active</strong>
+            <p id="agentSummaryLine">Automatically handles script pacing, 3–4s voice cloning, lip-sync accuracy, framing, captions &amp; BGM.</p>
+          </div>
+        </div>
+        <label class="agent-switch" title="Toggle Auto-Director Agent">
+          <input type="checkbox" id="autoAgentToggle" checked />
+          <span class="toggle-switch"></span>
+          <span class="agent-switch-label">Auto</span>
+        </label>
+      </div>
+
+      <!-- Step 01: Avatar Source -->
+      <article class="studio-card glass">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="step-num">01</span>
+            <div>
+              <h2>Avatar</h2>
+              <p>Upload your photo/video or generate a lip-sync ready AI avatar</p>
+            </div>
+          </div>
+          <div class="segmented-tabs" role="tablist" data-tab-group="avatar">
+            <button class="seg-tab active" data-tab="avatar-upload" type="button">Upload</button>
+            <button class="seg-tab" data-tab="avatar-create" type="button">Create AI</button>
+          </div>
+        </div>
+
+        <!-- Tab: Upload Avatar -->
+        <div class="tab-panel active" id="avatar-upload">
+          <label class="dropzone" id="avatarDropzone" for="avatarFileInput">
+            <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime" hidden />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <strong id="avatarFileName">Tap to upload Portrait Photo or Base Video</strong>
+              <span>PNG, JPG, WEBP or 5–10s silent MP4/MOV loop • Agent auto-matches motion</span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Tab: Create AI Avatar -->
+        <div class="tab-panel" id="avatar-create">
+          <div class="field-group">
+            <label for="avatarPromptInput">Describe Your Avatar</label>
+            <textarea id="avatarPromptInput" class="glass-input" rows="3" placeholder="e.g., Young South Indian filmmaker in a minimalist dark studio, warm key light, subtle teal rim light, looking straight into lens, natural skin texture"></textarea>
+          </div>
+          <div class="inline-options">
+            <div class="option-field">
+              <label for="avatarStyleSelect">Look &amp; Lighting</label>
+              <select id="avatarStyleSelect" class="glass-input">
+                <option value="cinematic studio portrait, soft key light, 85mm lens">Cinematic Studio</option>
+                <option value="natural daylight indoor aesthetic, shallow depth of field">Natural Creator</option>
+                <option value="moody dark noir lighting, subtle cyan rim light">Dark Noir</option>
+                <option value="clean podcast desk setup, warm ambient background">Podcast Host</option>
+              </select>
+            </div>
+            <div class="option-field align-end">
+              <button id="generateAvatarBtn" class="btn-secondary full-width" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6L12 2z" />
+                </svg>
+                <span id="generateAvatarBtnLabel">Generate 9:16 Avatar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Step 02: Voice Engine (Inbuilt + 3-4s Clone + Mic + Ready Audio) -->
+      <article class="studio-card glass">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="step-num">02</span>
+            <div>
+              <h2>Voice Source</h2>
+              <p>Pick an inbuilt studio voice or clone your own from a 3–4s clip</p>
+            </div>
+          </div>
+          <div class="segmented-tabs scrollable-tabs" role="tablist" data-tab-group="voice">
+            <button class="seg-tab active" data-tab="voice-inbuilt" type="button">Inbuilt Voices</button>
+            <button class="seg-tab" data-tab="voice-clone" type="button">Clone (3–4s)</button>
+            <button class="seg-tab" data-tab="voice-record" type="button">Record Mic</button>
+            <button class="seg-tab" data-tab="voice-direct" type="button">Ready Audio</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Inbuilt Voices -->
+        <div class="tab-panel active" id="voice-inbuilt">
+          <div class="voice-filter-row">
+            <button class="filter-chip active" data-lang="all" type="button">All</button>
+            <button class="filter-chip" data-lang="en" type="button">English</button>
+            <button class="filter-chip" data-lang="ml" type="button">Malayalam</button>
+            <button class="filter-chip" data-lang="hi" type="button">Hindi</button>
+          </div>
+          <div id="inbuiltVoiceGrid" class="voice-grid" role="radiogroup" aria-label="Inbuilt Voices">
+            <!-- Populated dynamically from config.js -->
+          </div>
+        </div>
+
+        <!-- Tab 2: 3-4s Instant Voice Clone -->
+        <div class="tab-panel" id="voice-clone">
+          <div class="clone-callout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>Drop a clean <strong>3–4 second</strong> voice sample (or up to 15s). Our agent automatically denoises it and speaks your <strong>entire script</strong> in this exact voice.</span>
+          </div>
+
+          <label class="dropzone compact" for="voiceSampleInput">
+            <input type="file" id="voiceSampleInput" accept="audio/*,.wav,.mp3,.m4a" hidden />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+                <line x1="8" y1="23" x2="16" y2="23" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <strong id="voiceSampleName">Upload 3–4s clean voice clip</strong>
+              <span>WAV, MP3, or M4A • Speak clearly without background music</span>
+            </div>
+          </label>
+
+          <div class="inline-options">
+            <div class="option-field">
+              <label for="savedVoiceSelect">Saved Cloned Voice Profiles</label>
+              <select id="savedVoiceSelect" class="glass-input">
+                <option value="">-- Use Uploaded / Recorded Clip --</option>
+              </select>
+            </div>
+            <div class="option-field align-end">
+              <button id="quickSaveUploadVoiceBtn" class="btn-secondary full-width" type="button" disabled>Save Sample to Browser</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Record 3-4s Voice Directly on iPhone/iPad -->
+        <div class="tab-panel" id="voice-record">
+          <div class="recorder-box">
+            <div class="recorder-controls">
+              <button id="recordToggleBtn" class="record-btn" type="button">
+                <span class="record-dot"></span>
+                <span id="recordBtnLabel">Start Recording</span>
+              </button>
+              <div class="recorder-meta">
+                <span id="recordTimer" class="mono-timer">00:00</span>
+                <span id="recordQualityBadge" class="stat-chip">Min 3s needed</span>
+              </div>
+            </div>
+            <div class="level-meter" aria-hidden="true">
+              <div id="levelFill" class="level-fill"></div>
+            </div>
+            <div class="recorder-save-row">
+              <input type="text" id="voiceProfileLabel" class="glass-input" placeholder="Profile name (e.g., My Clone Voice)" />
+              <button id="saveVoiceProfileBtn" class="btn-secondary" type="button" disabled>Save Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Pre-Recorded / Pre-Cloned Audio -->
+        <div class="tab-panel" id="voice-direct">
+          <label class="dropzone compact" for="directAudioInput">
+            <input type="file" id="directAudioInput" accept="audio/*,.wav,.mp3,.m4a" hidden />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <strong id="directAudioName">Upload Final Cloned / Recorded Voiceover</strong>
+              <span>Skips TTS and syncs your avatar lips directly to this full audio track</span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Shared Audio Preview Bar -->
+        <div id="audioPreviewWrap" class="audio-preview hidden">
+          <span id="audioPreviewTag" class="mini-tag">Voice Ready</span>
+          <audio id="voiceAudioPreview" controls></audio>
+        </div>
+      </article>
+
+      <!-- Step 03: Script, Genre & Aspect Ratio -->
+      <article class="studio-card glass">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="step-num">03</span>
+            <div>
+              <h2>Script, Genre &amp; Output Format</h2>
+              <p>Paste your full script — the agent renders synced video in any aspect ratio</p>
+            </div>
+          </div>
+          <div class="script-stats">
+            <span id="wordCountBadge" class="stat-chip">0 words</span>
+            <span id="durationBadge" class="stat-chip">~0s</span>
+            <span id="chunkBadge" class="stat-chip accent-chip">0 chunks</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="scriptInput">Full Script</label>
+          <textarea id="scriptInput" class="glass-input script-area" rows="5" placeholder="Paste your full script here. Even from a 3–4 second voice clip, the engine will clone and lip-sync every sentence accurately..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label>Content Genre / Delivery Style</label>
+          <div id="genreGrid" class="genre-grid" role="radiogroup" aria-label="Content Genre">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Output Aspect Ratio (All Formats Supported)</label>
+          <div id="ratioCardGrid" class="ratio-card-grid" role="radiogroup" aria-label="Aspect Ratio">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-card">
+            <input type="checkbox" id="toggleCaptions" checked />
+            <span class="toggle-switch"></span>
+            <div>
+              <strong>Dynamic Captions</strong>
+              <small>Word-by-word highlight</small>
+            </div>
+          </label>
+
+          <label class="toggle-card">
+            <input type="checkbox" id="toggleBgm" checked />
+            <span class="toggle-switch"></span>
+            <div>
+              <strong>Genre Auto-BGM</strong>
+              <small>Auto-ducked at -22dB</small>
+            </div>
+          </label>
+
+          <label class="toggle-card">
+            <input type="checkbox" id="toggleZoom" checked />
+            <span class="toggle-switch"></span>
+            <div>
+              <strong>Punch-In Cuts</strong>
+              <small>Subtle retention zooms</small>
+            </div>
+          </label>
+
+          <label class="toggle-card">
+            <input type="checkbox" id="toggleEnhance" />
+            <span class="toggle-switch"></span>
+            <div>
+              <strong>Face Sharpen</strong>
+              <small>Light GFPGAN clarity</small>
+            </div>
+          </label>
+        </div>
+
+        <!-- Collapsible Advanced Engine Overrides -->
+        <details id="advancedOverrides" class="advanced-drawer">
+          <summary>
+            <span>Advanced Engine Overrides (Handled automatically in Auto-Agent Mode)</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="advanced-body">
+            <div class="inline-options three-col">
+              <div class="option-field">
+                <label for="motionModeSelect">Avatar Motion</label>
+                <select id="motionModeSelect" class="glass-input">
+                  <option value="auto">Auto (Agent Decides)</option>
+                  <option value="base_video_lipsync">Base Video + Lip-Sync</option>
+                  <option value="photo_liveportrait">Photo + LivePortrait + Lip-Sync</option>
+                  <option value="photo_echomimic">Photo + Upper Body (EchoMimic)</option>
+                </select>
+              </div>
+              <div class="option-field">
+                <label for="lipsyncEngineSelect">Lip-Sync Engine</label>
+                <select id="lipsyncEngineSelect" class="glass-input">
+                  <option value="auto">Auto (Best Accuracy)</option>
+                  <option value="latentsync">LatentSync 1.5</option>
+                  <option value="musetalk">MuseTalk 1.5 (Fast)</option>
+                </select>
+              </div>
+              <div class="option-field">
+                <label for="voiceModelSelect">Clone Engine (3–4s)</label>
+                <select id="voiceModelSelect" class="glass-input">
+                  <option value="auto">Auto (Genre-Aware)</option>
+                  <option value="chatterbox">Chatterbox TTS</option>
+                  <option value="f5tts">F5-TTS Zero-Shot</option>
+                  <option value="xtts">XTTS-v2 Multilingual</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="action-footer">
+          <button id="generateReelBtn" class="btn-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <span id="generateReelBtnLabel">Generate Synced 9:16 Video</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Right Column: Live Multi-Ratio Stage & Pipeline -->
+    <aside class="preview-column">
+      <div class="studio-card glass sticky-preview">
+        <div class="preview-header">
+          <div>
+            <h3 id="stageTitle">9:16 Reels Stage</h3>
+            <span id="genreDirectionSummary" class="direction-sub">Storytelling • 1080×1920</span>
+          </div>
+          <span id="activeVoiceBadge" class="stat-chip accent-chip">Ryan (UK)</span>
+        </div>
+
+        <!-- Multi-Ratio Stage Canvas -->
+        <div id="stageFrame" class="stage-frame ratio-9-16">
+          <div id="stagePlaceholder" class="stage-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+              <rect x="4" y="2" width="16" height="20" rx="3" />
+              <circle cx="12" cy="10" r="3" />
+              <path d="M8 17c.8-2.2 2.2-3.2 4-3.2s3.2 1 4 3.2" stroke-linecap="round" />
+            </svg>
+            <p>Live Framing &amp; Video Stage</p>
+            <span>Upload or generate an avatar to preview framing</span>
+          </div>
+
+          <img id="stageAvatarImg" class="stage-media hidden" alt="Avatar preview" />
+          <video id="stageAvatarVideo" class="stage-media hidden" playsinline loop muted autoplay></video>
+          <video id="stageOutputVideo" class="stage-media hidden" playsinline controls></video>
+
+          <!-- Live Genre Caption Overlay Preview -->
+          <div id="liveCaptionPreview" class="caption-overlay style-story">
+            <span class="cap-word">EVERY</span>
+            <span class="cap-word highlight">STORY</span>
+            <span class="cap-word">MATTERS</span>
+          </div>
+
+          <!-- Ratio Safe-Area Indicator -->
+          <div id="reelSafeHud" class="reel-safe-hud" aria-hidden="true">
+            <div class="hud-dot"></div>
+            <div class="hud-dot"></div>
+            <div class="hud-dot"></div>
+          </div>
+        </div>
+
+        <!-- Render Pipeline Progress -->
+        <div id="pipelinePanel" class="pipeline-panel">
+          <div class="pipeline-head">
+            <span id="pipelineLabel">Agent ready to render</span>
+            <span id="pipelinePercent" class="mono-timer">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="pipelineBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <ul id="pipelineSteps" class="pipeline-steps">
+            <li data-step="upload"><span class="step-dot"></span>Upload Assets</li>
+            <li data-step="genre"><span class="step-dot"></span>Agent Script Plan</li>
+            <li data-step="voice"><span class="step-dot"></span>Voice Generation</li>
+            <li data-step="lipsync"><span class="step-dot"></span>Avatar Lip-Sync</li>
+            <li data-step="edit"><span class="step-dot"></span>Format &amp; Captions</li>
+          </ul>
+        </div>
+
+        <!-- Output Actions -->
+        <div id="outputActions" class="output-actions hidden">
+          <a id="downloadReelBtn" class="btn-primary full-width" href="#" download="reelcraft-v2-output.mp4">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Final MP4</span>
+          </a>
+        </div>
+
+        <!-- Recent Renders -->
+        <div class="history-section">
+          <div class="history-head">
+            <h4>Recent Renders</h4>
+            <button id="clearHistoryBtn" class="text-btn" type="button">Clear</button>
+          </div>
+          <div id="historyList" class="history-list">
+            <p class="empty-history">No renders yet. Generate your first video.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3 id="settingsTitle">Backend &amp; Cloud Connection</h3>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="backendUrlInput">Hugging Face Space Backend URL</label>
+          <input type="url" id="backendUrlInput" class="glass-input" placeholder="https://your-username-reelcraft.hf.space" />
+          <small class="field-hint">We will connect this in the Backend step. Leave blank to test UI in Preview Mode.</small>
+        </div>
+
+        <div class="field-group">
+          <label for="hfTokenInput">Optional BYOK Hugging Face Token (Read)</label>
+          <input type="password" id="hfTokenInput" class="glass-input" placeholder="hf_xxxxxxxxxxxxxxxxx" />
+          <small class="field-hint">Stored only in your local browser storage. Extends free ZeroGPU quota.</small>
+        </div>
+
+        <div class="field-group">
+          <label for="firebaseConfigInput">Optional Firebase Web Config (JSON)</label>
+          <textarea id="firebaseConfigInput" class="glass-input mono-input" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+          <small class="field-hint">Enables Google Sign-In and Firestore real-time job progress sync.</small>
+        </div>
+
+        <label class="toggle-card compact-toggle">
+          <input type="checkbox" id="simulationModeToggle" checked />
+          <span class="toggle-switch"></span>
+          <div>
+            <strong>UI Preview / Simulation Mode</strong>
+            <small>Simulate full agent workflow before connecting the backend</small>
+          </div>
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <button id="testBackendBtn" class="btn-outline" type="button">Test Connection</button>
+        <button id="saveSettingsBtn" class="btn-primary" type="button">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

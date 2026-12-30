@@ -10,7 +10,7 @@ window.REELCRAFT_CONFIG = {
   // Internal Backend Pipeline (Configured by developer — invisible to end users)
   // Set `baseUrl` here once your GPU/FastAPI/Cloudflare backend is live.
   backend: {
-    baseUrl: "",
+    baseUrl: "https://reel-craft-studio.onrender.com",
     renderEndpoint: "/api/v2/render",
     jobStatusEndpoint: "/api/v2/jobs",
     voiceCloneEndpoint: "/api/v2/voice-clone",

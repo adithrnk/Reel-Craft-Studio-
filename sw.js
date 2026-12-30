@@ -1,20 +1,6 @@
-const CACHE_NAME = 'reelcraft-studio-v2';
-const ASSETS = [
-  './',
-  './index.html',
-  './css/style.css',
-  './js/config.js',
-  './js/firebase-service.js',
-  './js/recorder.js',
-  './js/app.js',
-  './manifest.json',
-  './assets/icon.svg'
-];
+const CACHE_NAME = 'reelcraft-studio-v2-2';
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -31,19 +17,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
-
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });

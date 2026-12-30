@@ -1,15 +1,15 @@
 {
-  "name": "ReelCraft AI Agent Studio v2",
-  "short_name": "ReelCraft v2",
-  "description": "Autonomous AI Avatar, 3-4s Voice Cloning, Inbuilt Voices & Multi-Ratio Video Studio",
+  "name": "ReelCraft AI Studio \u2014 Colab GPU Edition",
+  "short_name": "ReelCraft",
+  "description": "AI Avatar Lip-Sync & Neural Voice Studio powered by Google Colab T4 GPU",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#060911",
-  "theme_color": "#060911",
+  "background_color": "#07090E",
+  "theme_color": "#07090E",
   "orientation": "any",
   "icons": [
     {
-      "src": "./assets/icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ReelCraft Studio — AI Avatar, Voice Cloning &amp; Lip-Sync</title>
-  <meta name="description" content="ReelCraft Studio — Professional AI Avatar, Voice Cloning, Lip-Sync, Unlimited Long-Form Scripts, and Full HD 1080p Video Workspace." />
-  <!-- Inline Bespoke Geometric Favicon (Zero external image dependency) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='4' x2='32' y2='32' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%23818CF8'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='32' height='32' rx='9' fill='%230B0E17' stroke='url(%23g)' stroke-width='2'/%3E%3Cpath d='M11 10H19.5C22.5 10 24.5 11.8 24.5 14.5C24.5 16.9 22.9 18.6 20.4 19L25.2 26H21.1L16.8 19.3H14.2V26H11V10Z' fill='%23F8FAFC'/%3E%3Cpath d='M14.2 12.8V16.6H19C20.4 16.6 21.3 15.8 21.3 14.7C21.3 13.6 20.4 12.8 19 12.8H14.2Z' fill='%230B0E17'/%3E%3Crect x='26.5' y='10' width='2.5' height='16' rx='1.25' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <title>ReelCraft Studio — Colab GPU Avatar &amp; Lip-Sync</title>
+  <meta name="description" content="ReelCraft Studio — AI Avatar Lip-Sync &amp; Neural Voice Workspace powered by Google Colab T4 GPU." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -14,11 +14,10 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- TOP BAR (Clean Studio Header — Zero User Backend Buttons) -->
+    <!-- TOP BAR -->
     <header class="topbar">
       <div class="topbar-left">
         <a href="#studio" class="brand-link" id="brandHomeBtn" title="ReelCraft Studio">
-          <!-- Original Bespoke Architectural Cinema-Shutter 'RC' Monogram (Inline SVG) -->
           <svg class="brand-mark-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
             <defs>
               <linearGradient id="rcBladeGrad" x1="4" y1="3" x2="33" y2="33" gradientUnits="userSpaceOnUse">
@@ -32,25 +31,19 @@
               </linearGradient>
             </defs>
             <rect x="1.5" y="1.5" width="33" height="33" rx="9" fill="url(#rcFrameBg)" stroke="url(#rcBladeGrad)" stroke-width="1.6" />
-            <!-- Dual cinema gate bars + geometric play-cut R -->
             <path d="M9.5 10.5H18.4C21.6 10.5 23.6 12.2 23.6 14.9C23.6 17.2 22.1 18.8 19.6 19.3L24.2 25.5H20.3L16.1 19.6H12.8V25.5H9.5V10.5Z" fill="#F8FAFC" />
             <path d="M12.8 13.2V16.9H17.9C19.4 16.9 20.3 16.1 20.3 15.05C20.3 14 19.4 13.2 17.9 13.2H12.8Z" fill="#0E121D" />
-            <!-- Precision timecode accent pulse bar -->
             <rect x="26" y="10.5" width="2.6" height="9.5" rx="1.3" fill="url(#rcBladeGrad)" />
             <rect x="26" y="21.8" width="2.6" height="3.7" rx="1.3" fill="#34D399" />
           </svg>
           <span class="brand-wordmark">
             <span class="brand-name">ReelCraft</span>
-            <span class="brand-ver">STUDIO</span>
+            <span class="brand-ver">GPU v2.2</span>
           </span>
         </a>
         <div class="divider-v"></div>
         <div class="project-title-wrap">
-          <input type="text" id="projectTitleInput" class="project-title-input" value="Untitled Avatar Reel" aria-label="Project title" />
-          <span class="save-badge" id="saveBadge">
-            <span class="status-dot"></span>
-            <span id="saveStateText">Saved</span>
-          </span>
+          <input type="text" id="projectTitleInput" class="project-title-input" value="Avatar Video" aria-label="Project title" />
         </div>
       </div>
 
@@ -68,244 +61,196 @@
       </div>
 
       <div class="topbar-right">
-        <button type="button" class="btn btn-ghost" id="toggleSafeZoneBtn" title="Toggle Safe Zones">
+        <!-- Always visible on iPad & iPhone: Colab GPU Status / Connect Button -->
+        <button type="button" class="gpu-pill" id="openGpuModalBtn" title="Connect Google Colab GPU">
+          <span class="status-dot" id="gpuStatusDot"></span>
+          <span id="gpuStatusText">Link GPU</span>
+        </button>
+        <button type="button" class="btn btn-ghost desktop-only-btn" id="toggleSafeZoneBtn" title="Toggle Safe Zones">
           <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 3v18M16 3v18M3 8h18M3 16h18"/></svg>
           <span>Guides</span>
         </button>
         <button type="button" class="btn btn-primary" id="openExportModalBtn">
           <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Export HD</span>
+          <span>Export</span>
         </button>
       </div>
     </header>
 
     <!-- MAIN BODY -->
     <div class="workspace-body">
-      <!-- LEFT ICON RAIL (Pure Creative Workflow — Zero API/Backend Button) -->
       <nav class="nav-rail" aria-label="Studio Navigation">
         <div class="rail-group">
-          <button type="button" class="rail-btn" data-view="dashboard" title="Templates &amp; Projects">
+          <button type="button" class="rail-btn" data-view="dashboard" title="Templates">
             <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             <span>Home</span>
           </button>
-          <button type="button" class="rail-btn active" data-view="studio" data-dock="script" title="Unlimited Script &amp; Narration">
+          <button type="button" class="rail-btn active" data-view="studio" data-dock="script" title="Script &amp; Voice">
             <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
             <span>Script</span>
           </button>
-          <button type="button" class="rail-btn" data-view="studio" data-dock="avatars" title="Avatar Studio">
+          <button type="button" class="rail-btn" data-view="studio" data-dock="avatars" title="Avatar Photo">
             <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span>Avatar</span>
+          </button>
+          <button type="button" class="rail-btn" data-view="studio" data-dock="voice" title="Voice Recorder">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            <span>Voice</span>
           </button>
           <button type="button" class="rail-btn" data-view="studio" data-dock="lipsync" title="Lip-Sync Engine">
             <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
             <span>Sync</span>
           </button>
-          <button type="button" class="rail-btn" data-view="studio" data-dock="voice" title="Voice Cloning Lab">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-            <span>Voice</span>
-          </button>
         </div>
       </nav>
 
-      <!-- VIEW 1: DASHBOARD / TEMPLATES -->
+      <!-- VIEW 1: DASHBOARD -->
       <section class="view-pane" id="dashboardView">
         <div class="dashboard-scroll">
           <div class="dash-container">
             <div class="dash-hero">
               <div>
-                <h1 class="dash-title">ReelCraft Production Studio</h1>
-                <p class="dash-sub">Unlimited narration length (2 to 10+ minutes) with native 720p HD &amp; 1080p Full HD master rendering.</p>
+                <h1 class="dash-title">ReelCraft Colab GPU Studio</h1>
+                <p class="dash-sub">Real SadTalker + GFPGAN Lip-Sync &amp; Neural Voices — running 100% free via your Google Colab T4 GPU.</p>
               </div>
-              <button type="button" class="btn btn-primary" id="dashResumeBtn">Resume Active Studio</button>
+              <button type="button" class="btn btn-primary" id="dashResumeBtn">Open Studio</button>
             </div>
-
             <div>
-              <div class="section-label"><span>Studio Templates</span></div>
+              <div class="section-label"><span>Clean Starters</span></div>
               <div class="tpl-grid" id="templateGrid"></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 2: AI STUDIO EDITOR -->
+      <!-- VIEW 2: STUDIO EDITOR -->
       <main class="view-pane active" id="studioView">
         <div class="studio-grid">
           <!-- LEFT DOCK -->
           <aside class="left-dock mobile-active" id="leftDock">
             <div class="dock-header">
-              <span class="dock-title" id="leftDockTitle">Script &amp; Delivery</span>
-              <span class="unlimited-pill">Unlimited</span>
+              <span class="dock-title" id="leftDockTitle">Script &amp; Voice</span>
+              <span class="unlimited-pill">Real Pipeline</span>
             </div>
 
             <div class="dock-scroll">
-              <!-- PANEL A: UNLIMITED SCRIPT -->
+              <!-- PANEL A: SCRIPT -->
               <div class="dock-panel active" id="dock-script">
-                <div class="field-group">
-                  <div class="field-label">
-                    <span>Active Scene Title</span>
-                    <span class="mono-val" id="activeSceneLabel">Scene 1</span>
+                <div class="card field-group">
+                  <div class="section-label"><span>Voice Source</span></div>
+                  <select id="voiceSelect" class="select"></select>
+                  <span class="hint-text" id="voiceHintText">Record/upload your voice in the Voice tab, or pick a Neural AI voice below.</span>
+
+                  <div class="field-group" style="margin-top:8px;">
+                    <div class="field-label"><span>AI Speaking Rate</span><span class="mono-val" id="rateVal">1.00x</span></div>
+                    <input type="range" id="rateSlider" min="0.75" max="1.30" step="0.05" value="1.00" />
                   </div>
-                  <input type="text" id="sceneTitleInput" class="input" placeholder="Scene heading" />
                 </div>
 
                 <div class="field-group">
                   <div class="field-label">
-                    <span>Narration Script</span>
+                    <span>Narration Script (For AI Voices)</span>
                     <div class="field-actions">
-                      <button type="button" class="btn btn-ghost btn-sm" id="expandScriptBtn" title="Open Fullscreen Long-Form Script Editor">
+                      <button type="button" class="btn btn-ghost btn-sm" id="expandScriptBtn" title="Fullscreen Script">
                         <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                         <span>Expand</span>
                       </button>
-                      <button type="button" class="btn btn-ghost btn-sm" id="previewSpeechBtn">
+                      <button type="button" class="btn btn-secondary btn-sm" id="previewSpeechBtn">
                         <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                        <span>Test</span>
+                        <span>Test Audio</span>
                       </button>
                     </div>
                   </div>
-                  <!-- Strictly NO maxlength — supports 2 min, 5 min, 10+ min unlimited long-form scripts -->
-                  <textarea id="scriptTextarea" class="textarea" spellcheck="true" placeholder="Write unlimited narration—short hooks or full 10+ minute stories. Insert delivery tags below for tone and pauses..."></textarea>
+                  <textarea id="scriptTextarea" class="textarea" spellcheck="true" placeholder="Type or paste your Malayalam or English script here... (Not needed if using your own recorded audio in Voice tab)"></textarea>
                   <div class="script-footer-meta">
                     <span id="scriptStatsBadge">0 words · 0 chars</span>
-                    <span id="scriptDurBadge">Est. 00:00</span>
+                    <span id="scriptDurBadge">Est. 00:10</span>
                   </div>
+                  <audio id="ttsAudioPlayer" class="native-audio" controls style="display:none; margin-top:6px;"></audio>
                 </div>
 
                 <div class="field-group">
-                  <div class="section-label"><span>Delivery Tags</span></div>
-                  <div class="tag-bar" id="emotionTagBar"></div>
-                </div>
-
-                <div class="card field-group">
-                  <div class="section-label"><span>Narrator Voice</span></div>
-                  <select id="voiceSelect" class="select"></select>
-
-                  <div class="field-group" style="margin-top:8px;">
-                    <div class="field-label"><span>Speaking Rate</span><span class="mono-val" id="rateVal">0.96x</span></div>
-                    <input type="range" id="rateSlider" min="0.7" max="1.35" step="0.05" value="0.96" />
+                  <div class="field-label">
+                    <span>Scene Title</span>
+                    <span class="mono-val" id="activeSceneLabel">Scene 1</span>
                   </div>
-
-                  <div class="field-group" style="margin-top:6px;">
-                    <div class="field-label"><span>Voice Pitch</span><span class="mono-val" id="pitchVal">0.95</span></div>
-                    <input type="range" id="pitchSlider" min="0.75" max="1.25" step="0.05" value="0.95" />
-                  </div>
+                  <input type="text" id="sceneTitleInput" class="input" placeholder="Main Scene" />
                 </div>
               </div>
 
-              <!-- PANEL B: AVATARS -->
+              <!-- PANEL B: AVATAR PHOTO -->
               <div class="dock-panel" id="dock-avatars">
                 <div class="field-group">
-                  <div class="section-label"><span>Custom Avatar Photo / Video</span></div>
+                  <div class="section-label"><span>Avatar Portrait Photo (Required)</span></div>
                   <label class="dropzone" id="avatarDropzone">
-                    <input type="file" id="avatarFileInput" accept="image/*,video/*" hidden />
+                    <input type="file" id="avatarFileInput" accept="image/*" hidden />
                     <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    <span>Upload portrait or talking-head clip</span>
-                    <span class="dropzone-sub">PNG, JPG, WEBP, MP4 · Strict facial identity lock</span>
+                    <span id="avatarFileLabel">Tap to upload front-facing portrait</span>
+                    <span class="dropzone-sub">JPG, PNG, WEBP · Clear eyes &amp; mouth visible</span>
                   </label>
-                  <button type="button" class="btn btn-ghost btn-sm" id="clearCustomAvatarBtn" style="display:none;">Reset to Studio Preset</button>
-                </div>
-
-                <div class="field-group">
-                  <div class="section-label"><span>Studio Presets</span></div>
-                  <div class="avatar-grid" id="avatarGrid"></div>
+                  <button type="button" class="btn btn-danger btn-sm" id="clearCustomAvatarBtn" style="display:none;">Remove Uploaded Photo</button>
                 </div>
 
                 <div class="card field-group">
-                  <div class="section-label"><span>Framing &amp; Scale</span></div>
+                  <div class="section-label"><span>Preview Framing</span></div>
                   <div class="field-group">
-                    <div class="field-label"><span>Camera Zoom</span><span class="mono-val" id="zoomVal">100%</span></div>
+                    <div class="field-label"><span>Preview Zoom</span><span class="mono-val" id="zoomVal">100%</span></div>
                     <input type="range" id="avatarZoomSlider" min="85" max="140" step="1" value="100" />
                   </div>
                   <div class="field-group" style="margin-top:6px;">
-                    <div class="field-label"><span>Vertical Framing</span><span class="mono-val" id="posYVal">0%</span></div>
+                    <div class="field-label"><span>Vertical Offset</span><span class="mono-val" id="posYVal">0%</span></div>
                     <input type="range" id="avatarPosYSlider" min="-20" max="20" step="1" value="0" />
                   </div>
                 </div>
               </div>
 
-              <!-- PANEL C: LIP-SYNC -->
-              <div class="dock-panel" id="dock-lipsync">
-                <div class="field-group">
-                  <div class="section-label"><span>Sync Mode</span></div>
-                  <div class="seg-control" id="syncModeControl">
-                    <button type="button" class="seg-btn active" data-mode="precision">Precision</button>
-                    <button type="button" class="seg-btn" data-mode="speed">Fast Draft</button>
-                  </div>
-                </div>
-
-                <div class="field-group">
-                  <div class="section-label"><span>Lip-Sync Engine</span></div>
-                  <div class="engine-list" id="engineList"></div>
-                </div>
-
-                <div class="card field-group">
-                  <div class="section-label"><span>Motion &amp; Timing</span></div>
-                  <div class="field-group">
-                    <div class="field-label"><span>Expression Intensity</span><span class="mono-val" id="exprVal">72%</span></div>
-                    <input type="range" id="exprSlider" min="10" max="100" step="2" value="72" />
-                  </div>
-                  <div class="field-group" style="margin-top:6px;">
-                    <div class="field-label"><span>Head &amp; Torso Motion</span><span class="mono-val" id="motionVal">58%</span></div>
-                    <input type="range" id="motionSlider" min="0" max="100" step="2" value="58" />
-                  </div>
-                  <div class="field-group" style="margin-top:6px;">
-                    <div class="field-label"><span>Audio Sync Offset</span><span class="mono-val" id="offsetVal">0 ms</span></div>
-                    <input type="range" id="offsetSlider" min="-200" max="200" step="10" value="0" />
-                  </div>
-                  <div class="toggle-row" style="margin-top:6px;">
-                    <div class="toggle-meta">
-                      <span class="toggle-title">Natural Skin &amp; Lighting Lock</span>
-                      <span class="toggle-desc">Prevents plastic smoothing around mouth</span>
-                    </div>
-                    <label class="switch">
-                      <input type="checkbox" id="skinLockToggle" checked />
-                      <span class="switch-track"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <!-- PANEL D: VOICE CLONING -->
+              <!-- PANEL C: VOICE RECORDER / AUDIO UPLOAD -->
               <div class="dock-panel" id="dock-voice">
                 <div class="field-group">
-                  <div class="section-label"><span>Cloning Architecture</span></div>
-                  <select id="voiceEngineSelect" class="select"></select>
-                </div>
-
-                <div class="field-group">
-                  <div class="section-label"><span>Reference Audio Track</span></div>
+                  <div class="section-label"><span>Upload Voice Audio (Malayalam / English)</span></div>
                   <label class="dropzone" id="audioDropzone">
-                    <input type="file" id="audioFileInput" accept="audio/*" hidden />
+                    <input type="file" id="audioFileInput" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden />
                     <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                    <span id="audioFileLabel">Upload clean WAV / MP3 sample</span>
-                    <span class="dropzone-sub">15–60 sec dry vocal · zero background music</span>
+                    <span id="audioFileLabel">Upload WAV / MP3 / M4A voice recording</span>
+                    <span class="dropzone-sub">Your exact voice will drive the avatar lip-sync</span>
                   </label>
                 </div>
 
                 <div class="wave-box">
                   <div class="field-label">
-                    <span>Live Mic Sample Recorder</span>
+                    <span>iPad / Mobile Mic Recorder</span>
                     <span class="mono-val" id="recStatusText">Idle</span>
                   </div>
                   <canvas id="waveCanvas" class="wave-canvas" width="280" height="54"></canvas>
                   <div style="display:flex; gap:8px;">
-                    <button type="button" class="btn btn-secondary btn-sm btn-full" id="recordVoiceBtn">Start Mic Capture</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="playCloneSampleBtn" disabled>Play</button>
+                    <button type="button" class="btn btn-secondary btn-sm btn-full" id="recordVoiceBtn">Start Recording</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="playCloneSampleBtn" disabled>Play</button>
                   </div>
-                  <audio id="cloneAudioPlayer" hidden></audio>
+                  <!-- Native visible iPad/Safari-safe audio player once captured -->
+                  <audio id="cloneAudioPlayer" class="native-audio" controls playsinline style="display:none;"></audio>
+                </div>
+              </div>
+
+              <!-- PANEL D: LIP-SYNC ENGINE -->
+              <div class="dock-panel" id="dock-lipsync">
+                <div class="field-group">
+                  <div class="section-label"><span>Colab Lip-Sync Mode</span></div>
+                  <div class="engine-list" id="engineList"></div>
                 </div>
 
                 <div class="card field-group">
+                  <div class="section-label"><span>Face &amp; Motion Tuning</span></div>
                   <div class="field-group">
-                    <div class="field-label"><span>Voice Stability</span><span class="mono-val" id="stabilityVal">78%</span></div>
-                    <input type="range" id="stabilitySlider" min="20" max="100" step="2" value="78" />
+                    <div class="field-label"><span>Expression Scale</span><span class="mono-val" id="exprVal">1.0</span></div>
+                    <input type="range" id="exprSlider" min="0.5" max="1.5" step="0.1" value="1.0" />
                   </div>
-                  <div class="toggle-row" style="margin-top:4px;">
+                  <div class="toggle-row" style="margin-top:8px;">
                     <div class="toggle-meta">
-                      <span class="toggle-title">Studio De-Noise Filter</span>
-                      <span class="toggle-desc">Suppresses room echo before synthesis</span>
+                      <span class="toggle-title">GFPGAN Face Restoration</span>
+                      <span class="toggle-desc">Sharper eyes, teeth &amp; skin texture (recommended)</span>
                     </div>
                     <label class="switch">
-                      <input type="checkbox" id="denoiseToggle" checked />
+                      <input type="checkbox" id="skinLockToggle" checked />
                       <span class="switch-track"></span>
                     </label>
                   </div>
@@ -319,13 +264,13 @@
             <div class="stage-toolbar">
               <div class="stage-meta">
                 <span class="live-pill">
-                  <span class="status-dot"></span>
-                  <span id="activeEngineBadge">InfiniteTalk HD</span>
+                  <span class="status-dot" id="stageStatusDot"></span>
+                  <span id="activeEngineBadge">SadTalker Natural Motion</span>
                 </span>
                 <span id="stagePlatformLabel">YouTube / Cinema</span>
               </div>
               <div class="stage-meta">
-                <button type="button" class="btn btn-ghost btn-sm" id="mobileRatioCycleBtn" title="Cycle Aspect Ratio">Ratio: 16:9</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="mobileRatioCycleBtn">16:9 · 1080p</button>
               </div>
             </div>
 
@@ -333,12 +278,12 @@
               <div class="preview-frame" id="previewFrame" data-ratio="16:9">
                 <div class="sync-hud" id="syncHud">
                   <div class="sync-bars"><span></span><span></span><span></span><span></span></div>
-                  <span id="syncHudLabel">PRECISION · 0ms</span>
+                  <span id="syncHudLabel">WAITING FOR GPU</span>
                 </div>
 
                 <div class="preview-media-layer" id="previewMediaLayer">
-                  <img id="previewCustomImg" class="preview-custom-img" alt="Custom avatar preview" />
-                  <video id="previewCustomVideo" class="preview-custom-video" playsinline muted loop></video>
+                  <img id="previewCustomImg" class="preview-custom-img" alt="Uploaded portrait avatar" />
+                  <video id="previewCustomVideo" class="preview-custom-video" playsinline controls></video>
                   <div id="previewStudioArt" class="preview-studio-svg"></div>
                 </div>
 
@@ -349,8 +294,8 @@
                   </div>
                 </div>
 
-                <div class="caption-overlay" id="captionOverlay">
-                  <div class="caption-pill" id="captionText">Most people think cinema begins with a camera.</div>
+                <div class="caption-overlay hidden" id="captionOverlay">
+                  <div class="caption-pill" id="captionText"></div>
                 </div>
               </div>
             </div>
@@ -360,77 +305,56 @@
           <div class="mobile-tabs" id="mobileTabs">
             <button type="button" class="mobile-tab-btn active" data-mtab="script">Script</button>
             <button type="button" class="mobile-tab-btn" data-mtab="avatars">Avatar</button>
-            <button type="button" class="mobile-tab-btn" data-mtab="lipsync">Lip-Sync</button>
-            <button type="button" class="mobile-tab-btn" data-mtab="voice">Voice Clone</button>
-            <button type="button" class="mobile-tab-btn" data-mtab="inspector">Quality &amp; Look</button>
-            <button type="button" class="mobile-tab-btn" data-mtab="timeline">Timeline</button>
+            <button type="button" class="mobile-tab-btn" data-mtab="voice">Voice</button>
+            <button type="button" class="mobile-tab-btn" data-mtab="lipsync">Sync</button>
+            <button type="button" class="mobile-tab-btn" data-mtab="inspector">Quality</button>
+            <button type="button" class="mobile-tab-btn" data-mtab="timeline">Scenes</button>
           </div>
 
           <!-- RIGHT INSPECTOR -->
           <aside class="right-dock" id="rightDock">
             <div class="dock-header">
-              <span class="dock-title">Studio Inspector</span>
+              <span class="dock-title">Output &amp; Look</span>
               <button type="button" class="btn btn-ghost btn-sm" id="resetGradeBtn">Reset</button>
             </div>
 
             <div class="dock-scroll">
-              <!-- OUTPUT QUALITY SELECTOR (Min 720p HD / Standard & Max 1080p Full HD) -->
               <div class="card field-group">
                 <div class="section-label">
-                  <span>Video Export Quality</span>
-                  <span class="mono-val">Min 720p</span>
+                  <span>Export Resolution</span>
+                  <span class="mono-val">MP4 H.264</span>
                 </div>
                 <div class="seg-control" id="inspectorQualityControl">
                   <button type="button" class="seg-btn" data-quality="720p">720p HD</button>
                   <button type="button" class="seg-btn active" data-quality="1080p">1080p Full HD</button>
                 </div>
-                <div class="field-label" style="margin-top:6px;"><span>Output Resolution</span><span class="mono-val" id="specRes">1920×1080</span></div>
-                <div class="field-label"><span>Video Bitrate</span><span class="mono-val" id="specBitrate">10 Mbps · 30 fps</span></div>
-                <div class="field-label"><span>Total Runtime</span><span class="mono-val" id="specRuntime">01:40</span></div>
-                <div class="field-label"><span>Est. File Size</span><span class="mono-val" id="specFileSize">~127 MB</span></div>
+                <div class="field-label" style="margin-top:6px;"><span>Canvas Frame</span><span class="mono-val" id="specRes">1920×1080</span></div>
+                <div class="field-label"><span>Est. Runtime</span><span class="mono-val" id="specRuntime">00:15</span></div>
               </div>
 
               <div class="card field-group">
-                <div class="section-label"><span>Stylized Captions</span></div>
+                <div class="section-label"><span>Preview Captions</span></div>
                 <div class="toggle-row">
                   <div class="toggle-meta">
-                    <span class="toggle-title">Burn-In Subtitles</span>
-                    <span class="toggle-desc">Auto-timed to active scene</span>
+                    <span class="toggle-title">Show Caption Overlay</span>
+                    <span class="toggle-desc">Stage preview only</span>
                   </div>
                   <label class="switch">
-                    <input type="checkbox" id="captionsToggle" checked />
+                    <input type="checkbox" id="captionsToggle" />
                     <span class="switch-track"></span>
                   </label>
                 </div>
-
-                <div class="field-group" style="margin-top:6px;">
-                  <div class="field-label"><span>Caption Style</span></div>
-                  <select id="captionStyleSelect" class="select">
-                    <option value="glass">Dark Studio Pill</option>
-                    <option value="bold">Kinetic Cinema Bold</option>
-                    <option value="minimal">Clean Light Bar</option>
-                  </select>
-                </div>
-
-                <div class="field-group" style="margin-top:6px;">
-                  <div class="field-label"><span>Placement</span></div>
-                  <select id="captionPosSelect" class="select">
-                    <option value="bottom">Lower Third</option>
-                    <option value="middle">Center Frame</option>
-                    <option value="top">Upper Safe</option>
-                  </select>
-                </div>
               </div>
 
               <div class="card field-group">
-                <div class="section-label"><span>Real-Time Color Grade</span></div>
+                <div class="section-label"><span>Preview Color Grade</span></div>
                 <div class="field-group">
                   <div class="field-label"><span>Exposure</span><span class="mono-val" id="expVal">100%</span></div>
                   <input type="range" id="expSlider" min="75" max="125" step="1" value="100" />
                 </div>
                 <div class="field-group" style="margin-top:6px;">
-                  <div class="field-label"><span>Contrast</span><span class="mono-val" id="conVal">104%</span></div>
-                  <input type="range" id="conSlider" min="80" max="135" step="1" value="104" />
+                  <div class="field-label"><span>Contrast</span><span class="mono-val" id="conVal">100%</span></div>
+                  <input type="range" id="conSlider" min="80" max="135" step="1" value="100" />
                 </div>
                 <div class="field-group" style="margin-top:6px;">
                   <div class="field-label"><span>Saturation</span><span class="mono-val" id="satVal">100%</span></div>
@@ -447,19 +371,15 @@
                 <button type="button" class="play-btn" id="playPauseBtn" aria-label="Play or Pause">
                   <svg class="icon icon-sm" id="playIcon" viewBox="0 0 24 24" style="fill:currentColor;"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 </button>
-                <span class="timecode" id="timecodeDisplay">00:00.0 / 01:40.0</span>
+                <span class="timecode" id="timecodeDisplay">00:00.0 / 00:15.0</span>
               </div>
-
               <div class="scrubber-wrap">
-                <input type="range" id="timelineScrubber" min="0" max="100" step="0.2" value="0" aria-label="Timeline scrubber" />
+                <input type="range" id="timelineScrubber" min="0" max="100" step="0.5" value="0" aria-label="Timeline scrubber" />
               </div>
-
               <div class="transport-right">
-                <button type="button" class="btn btn-ghost btn-sm" id="duplicateSceneBtn">Duplicate</button>
-                <button type="button" class="btn btn-danger btn-sm" id="deleteSceneBtn">Delete</button>
+                <button type="button" class="btn btn-danger btn-sm" id="deleteSceneBtn">Delete Scene</button>
               </div>
             </div>
-
             <div class="scene-strip" id="sceneStrip"></div>
           </section>
         </div>
@@ -467,66 +387,88 @@
     </div>
   </div>
 
-  <!-- MODAL: FULLSCREEN UNLIMITED LONG-FORM SCRIPT EDITOR -->
-  <div class="modal-backdrop" id="scriptModal">
-    <div class="modal-card modal-wide">
+  <!-- MODAL: COLAB GPU CONNECTION -->
+  <div class="modal-backdrop" id="gpuModal">
+    <div class="modal-card">
       <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span class="modal-title" id="scriptModalTitle">Long-Form Script Editor</span>
-          <span class="unlimited-pill">Unlimited Words</span>
-        </div>
-        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="scriptModal">Done</button>
+        <span class="modal-title">Connect Google Colab T4 GPU</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="gpuModal">Close</button>
       </div>
       <div class="modal-body">
-        <div class="tag-bar" id="modalEmotionTagBar"></div>
-        <!-- Strictly NO maxlength — comfortable distraction-free writing for 2–10+ minute videos -->
-        <textarea id="fullscreenScriptTextarea" class="fullscreen-textarea" spellcheck="true" placeholder="Write or paste your complete multi-minute narration script here with zero character limits..."></textarea>
+        <p class="hint-text">Run <strong>reelcraft_colab_backend.ipynb</strong> in Google Colab (T4 GPU), then paste the Cloudflare Tunnel URL below — or simply tap the auto-connect link printed by Colab.</p>
+        <div class="field-group">
+          <label class="field-label" for="colabUrlInput"><span>Colab Tunnel URL</span></label>
+          <input type="url" id="colabUrlInput" class="input" placeholder="https://example-words.trycloudflare.com" autocomplete="off" />
+        </div>
+        <div class="card field-group">
+          <div class="field-label">
+            <span>Connection Status</span>
+            <span class="mono-val" id="gpuModalStatusText">Not Checked</span>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
-        <span class="mono-val" id="modalScriptMetrics">0 words · 0 chars · Est. 00:00</span>
-        <button type="button" class="btn btn-primary btn-sm" data-close-modal="scriptModal">Save &amp; Return to Studio</button>
+        <button type="button" class="btn btn-secondary" id="clearGpuUrlBtn">Disconnect</button>
+        <button type="button" class="btn btn-primary" id="saveGpuUrlBtn">Test &amp; Connect</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: HD VIDEO EXPORT / RENDER -->
+  <!-- MODAL: FULLSCREEN SCRIPT EDITOR -->
+  <div class="modal-backdrop" id="scriptModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <span class="modal-title">Long-Form Script Editor</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="scriptModal">Done</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="fullscreenScriptTextarea" class="fullscreen-textarea" spellcheck="true" placeholder="Write or paste your narration script here..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <span class="mono-val" id="modalScriptMetrics">0 words</span>
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="scriptModal">Save &amp; Return</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REAL GPU VIDEO RENDER -->
   <div class="modal-backdrop" id="exportModal">
     <div class="modal-card">
       <div class="modal-header">
-        <span class="modal-title">Export Studio Master Video</span>
+        <span class="modal-title">Render Lip-Sync Video (Colab GPU)</span>
         <button type="button" class="btn btn-ghost btn-sm" data-close-modal="exportModal">Close</button>
       </div>
       <div class="modal-body">
         <div class="field-group">
-          <div class="section-label"><span>Select Output Quality (720p Min · 1080p Max)</span></div>
+          <div class="section-label"><span>Output Quality</span></div>
           <div class="quality-card-grid" id="exportQualityCards">
             <button type="button" class="quality-option" data-quality="720p">
               <span class="quality-title">720p HD</span>
-              <span class="quality-sub" id="q720ResLabel">1280×720 · 5.5 Mbps · Fast</span>
+              <span class="quality-sub" id="q720ResLabel">1280×720 · Fast</span>
             </button>
             <button type="button" class="quality-option active" data-quality="1080p">
               <span class="quality-title">1080p Full HD</span>
-              <span class="quality-sub" id="q1080ResLabel">1920×1080 · 10 Mbps · Master</span>
+              <span class="quality-sub" id="q1080ResLabel">1920×1080 · Master</span>
             </button>
           </div>
         </div>
 
         <div class="spec-grid">
           <div class="spec-tile">
-            <span class="spec-tile-label">Total Duration</span>
-            <span class="spec-tile-val" id="exportDurationVal">01:40</span>
+            <span class="spec-tile-label">GPU Backend</span>
+            <span class="spec-tile-val" id="exportGpuState">Not Linked</span>
           </div>
           <div class="spec-tile">
-            <span class="spec-tile-label">Auto Render Segments</span>
-            <span class="spec-tile-val" id="exportChunksVal">3 segments</span>
+            <span class="spec-tile-label">Avatar Photo</span>
+            <span class="spec-tile-val" id="exportAvatarState">Missing</span>
           </div>
           <div class="spec-tile">
-            <span class="spec-tile-label">Target Resolution</span>
+            <span class="spec-tile-label">Voice Source</span>
+            <span class="spec-tile-val" id="exportVoiceState">None</span>
+          </div>
+          <div class="spec-tile">
+            <span class="spec-tile-label">Target Frame</span>
             <span class="spec-tile-val" id="exportSummarySpec">16:9 · 1920×1080</span>
-          </div>
-          <div class="spec-tile">
-            <span class="spec-tile-label">Est. MP4 Size</span>
-            <span class="spec-tile-val" id="exportSizeVal">~127 MB</span>
           </div>
         </div>
 
@@ -535,19 +477,14 @@
             <div class="progress-fill" id="renderProgressFill"></div>
           </div>
           <div class="field-label" style="margin-top:6px;">
-            <span id="renderStageText">Ready to render HD master</span>
+            <span id="renderStageText">Ready to render on Colab T4 GPU</span>
             <span class="mono-val" id="renderPctText">0%</span>
           </div>
         </div>
-
-        <div class="field-group">
-          <div class="section-label"><span>Render Pipeline Manifest</span></div>
-          <pre class="code-preview" id="payloadPreview"></pre>
-        </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="downloadJsonBtn">Save Job Spec</button>
-        <button type="button" class="btn btn-primary" id="startRenderBtn">Render HD Video</button>
+        <button type="button" class="btn btn-secondary" id="downloadMp4Btn" disabled>Download MP4</button>
+        <button type="button" class="btn btn-primary" id="startRenderBtn">Start GPU Render</button>
       </div>
     </div>
   </div>
